@@ -1,0 +1,9 @@
+# personal memory never goes to GitHub
+memory.md
+*.db
+.env
+.env.*
+!.env.example
+__pycache__/
+node_modules/
+.next/
