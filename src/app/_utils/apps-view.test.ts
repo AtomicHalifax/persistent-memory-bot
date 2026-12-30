@@ -95,8 +95,7 @@ describe("chooseAppsView", () => {
       }),
     ).toMatchObject({
       kind: "error",
-      message:
-        "We couldn't reach Tuk. Check your connection and try again.",
+      message: "We couldn't reach Tuk. Check your connection and try again.",
     });
   });
 
