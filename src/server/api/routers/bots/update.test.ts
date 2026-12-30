@@ -65,7 +65,9 @@ describe("bots.update", () => {
   it("refuses a name another of the person's bots has", async () => {
     const caller = createTestCaller({ db, userId: "owner-1" });
     const first = await caller.bots.create(pip);
-    await caller.bots.create(mo);
+    await db.bot.create({
+      data: { ...mo, ownerId: "owner-1", nameKey: "mo" },
+    });
     await expect(
       caller.bots.update({ ...pip, botId: first.id, name: "mo" }),
     ).rejects.toMatchObject({

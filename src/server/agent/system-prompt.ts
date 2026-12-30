@@ -60,6 +60,8 @@ export const systemPrompt = (input: {
   /** The subscription behind a trigger turn; without it the generic trigger line is used. */
   trigger?: PromptOutputSource;
   memoryPrompt: string | undefined;
+  /** Older messages found for this turn. */
+  recalled?: string;
 }) =>
   [
     `You are ${input.botName}, a personal AI bot that works for ${input.ownerName}.`,
@@ -68,6 +70,7 @@ export const systemPrompt = (input: {
     "When a tool returns `ok: false`, tell your owner in plain words what went wrong and what they can do about it.",
     "When your owner has several accounts of an app and their message doesn't say which to use, ask them before you act.",
     input.memoryPrompt,
+    input.recalled,
     sourceLine(input),
   ]
     .filter((line) => line !== undefined)

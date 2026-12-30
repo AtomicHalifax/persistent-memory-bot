@@ -190,8 +190,10 @@ describe("runBotTurn", () => {
       (definition) => definition.name,
     );
     expect(names[0]).toBe("gmail_send");
-    expect(names.slice(-9)).toEqual([
+    expect(names.slice(-11)).toEqual([
       "update_soul",
+      "recall_chat",
+      "forget_messages",
       "create_routine",
       "update_routine",
       "delete_routine",

@@ -5,6 +5,9 @@ import { messageMetadataSchema } from "~/server/agent/message-metadata.schema";
 /** How many recent messages a turn sends the model; memory carries older context. A default to tune. */
 export const modelInputMessageLimit = 50;
 
+const isForgotten = (message: UIMessage) =>
+  messageMetadataSchema.safeParse(message.metadata).data?.forgotten === true;
+
 const withoutFailureNote = (message: UIMessage): UIMessage => {
   const metadata = messageMetadataSchema.safeParse(message.metadata);
   if (!metadata.success || metadata.data.failureNote !== true) return message;
@@ -23,11 +26,12 @@ const withUserRunsMerged = (merged: UIMessage[], message: UIMessage) => {
 };
 
 /**
- * The messages the model sees: failure notes removed, the last `modelInputMessageLimit`, starting at a user turn,
+ * The messages the model sees: forgotten ones and failure notes removed, the last `modelInputMessageLimit`, starting at a user turn,
  * with back-to-back user messages merged.
  */
 export const modelInputOf = (messages: UIMessage[]) => {
   const recent = messages
+    .filter((message) => !isForgotten(message))
     .map(withoutFailureNote)
     .filter((message) => message.parts.length > 0)
     .slice(-modelInputMessageLimit);

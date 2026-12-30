@@ -23,6 +23,8 @@ import { systemPrompt } from "~/server/agent/system-prompt";
 import { log } from "~/server/clients/log";
 import { BotBusyError, NotFoundError } from "~/server/errors";
 import { memoryIds } from "~/server/identity";
+import { recallForTurn } from "~/server/agent/_utils/recall-for-turn";
+import { recallTools } from "~/server/memory/recall-tools";
 import { createMemoryFiles } from "~/server/memory/memory-files";
 import { deliverOutputTool } from "~/server/routines/deliver-output-tool";
 import { routineTools } from "~/server/routines/routine-tools";
@@ -115,6 +117,11 @@ export const runBotTurn = async (
           })
         : null;
     const outputSource = routine ?? trigger;
+    // Together, so looking back never makes a reply wait longer than connecting the apps already does.
+    const [recalled, composio] = await Promise.all([
+      recallForTurn(db, { threadId, messages: input.messages }),
+      agentDeps.composioTools(bot.ownerId),
+    ]);
     const memory = await withMemory(agentDeps.memory, {
       ...memoryIds(bot, threadId),
       instructions: systemPrompt({
@@ -124,11 +131,12 @@ export const runBotTurn = async (
         routine: routine ?? undefined,
         trigger: trigger ?? undefined,
         memoryPrompt: memoryPreset.prompt,
+        recalled,
       }),
     });
     const deliveryFailures: string[] = [];
     const tools = buildTools({
-      composio: await agentDeps.composioTools(bot.ownerId),
+      composio,
       // The app's update_soul replaces OpenClaw's: it writes SOUL.md for either preset and sets the name and look too.
       memory: Object.fromEntries(
         Object.entries(memory.tools).filter(([name]) => name !== "update_soul"),
@@ -139,6 +147,7 @@ export const runBotTurn = async (
           files: await createMemoryFiles(db),
           bot: { id: bot.id, ownerId: bot.ownerId },
         }),
+        ...recallTools({ db, threadId }),
         ...routineTools({
           db,
           bot,

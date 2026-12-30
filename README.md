@@ -1,6 +1,6 @@
 # Persistent Memory Bot
 
-A colourful personal AI agent that remembers you without being asked. Playful like Muse, calm like Instinct.
+Tuk, a personal AI assistant with a long memory. Ask about anything you ever told it and it answers fast.
 
 Web first, then Slack. Built on [botstack](https://github.com/ComposioHQ/botstack) (MIT) by Composio.
 

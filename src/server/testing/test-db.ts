@@ -1,6 +1,8 @@
 import "server-only";
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { btree_gin } from "@electric-sql/pglite/contrib/btree_gin";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { PrismaPGlite } from "pglite-prisma-adapter";
 import { PrismaClient } from "~/generated/prisma/client";
@@ -21,13 +23,15 @@ const applyMigrations = async (pglite: PGlite, names: string[]) => {
 };
 
 /**
- * An in-memory Postgres (PGlite + pgvector) with the committed migrations applied.
+ * An in-memory Postgres (PGlite with pgvector, pg_trgm and btree_gin) with the committed migrations applied.
  * `stopBefore` leaves that migration and later ones for `applyRemainingMigrations`.
  */
 export const createTestDb = async ({
   stopBefore,
 }: { stopBefore?: string } = {}) => {
-  const pglite = await PGlite.create({ extensions: { vector } });
+  const pglite = await PGlite.create({
+    extensions: { vector, pg_trgm, btree_gin },
+  });
   const entries = await readdir(migrationsDirectory, { withFileTypes: true });
   const migrationNames = entries
     .filter((entry) => entry.isDirectory())

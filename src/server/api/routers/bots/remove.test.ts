@@ -25,7 +25,9 @@ describe("bots.remove", () => {
   it("deletes a bot with its chat and memory, and makes the oldest other bot main", async () => {
     const caller = createTestCaller({ db, userId: "owner-1" });
     const first = await caller.bots.create(pip);
-    const second = await caller.bots.create(mo);
+    const second = await db.bot.create({
+      data: { ...mo, ownerId: "owner-1", nameKey: "mo" },
+    });
     await db.bettermemoryFile.create({
       data: { path: `users/${first.id}/notes.md`, text: "x", etag: "1" },
     });

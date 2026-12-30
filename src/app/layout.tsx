@@ -10,7 +10,7 @@ import { ThemeScript } from "~/design-system/theme/theme-script";
 import { TRPCReactProvider } from "~/trpc/react";
 
 export const metadata: Metadata = {
-  title: "Botstack",
+  title: "Tuk",
   description: "Your personal AI bots.",
 };
 

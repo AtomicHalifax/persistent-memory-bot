@@ -21,17 +21,17 @@ const pip = { name: "Pip", palette: "teal", shape: "bull" } as const;
 const mo = { name: "Mo", palette: "brown", shape: "ghost" } as const;
 
 describe("bots.create", () => {
-  it("creates the first bot as the main bot, then non-main bots, each with the chosen name and look", async () => {
+  it("creates the account's one bot with the chosen name and look, and refuses a second", async () => {
     const caller = createTestCaller({ db, userId: "owner-1" });
-    const first = await caller.bots.create(pip);
-    const second = await caller.bots.create(mo);
-    expect(first).toMatchObject({ ...pip, isMain: true });
-    expect(second).toMatchObject({ ...mo, isMain: false });
-    const rows = await db.bot.findMany({
-      select: { nameKey: true },
-      orderBy: { createdAt: "asc" },
+    expect(await caller.bots.create(pip)).toMatchObject({
+      ...pip,
+      isMain: true,
     });
-    expect(rows.map((row) => row.nameKey)).toEqual(["pip", "mo"]);
+    await expect(caller.bots.create(mo)).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "You already have your bot. Each account has one.",
+    });
+    expect(await db.bot.count()).toBe(1);
   });
 
   it("opens the new bot's chat with its own first message", async () => {
@@ -57,18 +57,6 @@ describe("bots.create", () => {
     ]);
   });
 
-  it("refuses a name the person already uses, whatever its case", async () => {
-    const caller = createTestCaller({ db, userId: "owner-1" });
-    await caller.bots.create(pip);
-    await expect(
-      caller.bots.create({ ...mo, name: "PIP" }),
-    ).rejects.toMatchObject({
-      code: "CONFLICT",
-      message: "You already have a bot called PIP.",
-    });
-    expect(await db.bot.count()).toBe(1);
-  });
-
   it("refuses an empty name and a look that does not exist", async () => {
     const caller = createTestCaller({ db, userId: "owner-1" });
     await expect(
@@ -81,7 +69,7 @@ describe("bots.create", () => {
     expect(await db.bot.count()).toBe(0);
   });
 
-  it("the loser of two concurrent first creates becomes a non-main bot", async () => {
+  it("refuses the loser of two concurrent first creates", async () => {
     // PGlite runs one transaction at a time, so a trigger stands in for the other create:
     // it inserts a main bot between this create's count and its insert.
     await db.$executeRawUnsafe(`
@@ -98,14 +86,9 @@ describe("bots.create", () => {
     );
     try {
       const caller = createTestCaller({ db, userId: "owner-1" });
-      const created = await caller.bots.create(pip);
-      expect(created.isMain).toBe(false);
-      expect(
-        await db.bot.findMany({
-          select: { id: true, isMain: true },
-          where: { isMain: true },
-        }),
-      ).toEqual([{ id: "concurrent-bot", isMain: true }]);
+      await expect(caller.bots.create(pip)).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
     } finally {
       await db.$executeRawUnsafe(`DROP TRIGGER concurrent_first_bot ON "Bot"`);
       await db.$executeRawUnsafe(`DROP FUNCTION concurrent_first_bot()`);
