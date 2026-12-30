@@ -3,7 +3,7 @@ import type { UIMessage } from "ai";
 import type { PrismaClient } from "~/generated/prisma/client";
 import { modelInputMessageLimit } from "~/server/agent/model-input";
 import { log } from "~/server/clients/log";
-import { recallMessages } from "~/server/memory/recall";
+import { recallMoments } from "~/server/memory/recall";
 import { recalledPrompt } from "~/server/memory/recall-tools";
 
 /** Looks up older messages related to the new one before the model runs, so most answers need no extra model step. Best effort: a failed lookup never stops a reply. */
@@ -18,14 +18,13 @@ export const recallForTurn = async (
     .join(" ");
   try {
     return recalledPrompt(
-      await recallMessages(db, {
+      await recallMoments(db, {
         threadId,
         query,
         // The model already sees these.
         excludeIds: messages
           .slice(-modelInputMessageLimit)
           .map((message) => message.id),
-        minShare: 1 / 3,
       }),
     );
   } catch (error) {

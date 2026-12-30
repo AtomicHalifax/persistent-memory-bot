@@ -1,12 +1,14 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { runBotTurn } from "~/server/agent/run-bot-turn";
-import { recallMessages } from "~/server/memory/recall";
+import { recallMoments } from "~/server/memory/recall";
 import { createAgentTest } from "~/server/testing/agent-test";
 
 const agentTest = await createAgentTest();
 const { db, threadId, botId, chat, setup, userMessage } = agentTest;
 
 const day = (number: number) => new Date(Date.UTC(2026, 10, number, 9));
+
+const soonAfter = (number: number) => new Date(day(number).getTime() + 5_000);
 
 const say = (id: string, role: "user" | "assistant", text: string, at: Date) =>
   db.message.create({
@@ -37,9 +39,9 @@ const smallTalk = () =>
 beforeEach(async () => {
   await agentTest.seed();
   await say("locker", "user", "My locker code word is Pineapple", day(1));
-  await say("locker-reply", "assistant", "Noted.", day(2));
+  await say("locker-reply", "assistant", "Noted.", soonAfter(1));
   await say("hotel", "user", "Which hotel should we book in Goa?", day(3));
-  await say("hotel-reply", "assistant", "I booked the Taj.", day(4));
+  await say("hotel-reply", "assistant", "I booked the Taj.", soonAfter(3));
   await smallTalk();
 });
 
@@ -48,27 +50,31 @@ afterAll(async () => {
 });
 
 const idsFor = async (query: string, more = {}) =>
-  (await recallMessages(db, { threadId, query, ...more })).map(({ id }) => id);
+  (await recallMoments(db, { threadId, query, ...more }))
+    .flat()
+    .map(({ id }) => id);
 
-describe("recallMessages", () => {
-  it("finds an old message, in its own words and capitals", async () => {
-    const [best] = await recallMessages(db, {
+describe("recallMoments", () => {
+  it("finds an old message, in its own words and capitals, with what was said next", async () => {
+    const [best] = await recallMoments(db, {
       threadId,
       query: "What was my locker code word?",
     });
-    expect(best).toMatchObject({
-      id: "locker",
-      text: "My locker code word is Pineapple",
-      at: day(1),
-    });
+    expect(best).toMatchObject([
+      { id: "locker", text: "My locker code word is Pineapple", at: day(1) },
+      { id: "locker-reply" },
+    ]);
   });
 
-  it("brings the reply that holds the answer", async () => {
-    const [best] = await recallMessages(db, {
+  it("brings the answer, which shares no words with the question", async () => {
+    const [best] = await recallMoments(db, {
       threadId,
       query: "which hotel did we pick in Goa",
     });
-    expect(best).toMatchObject({ id: "hotel", reply: "I booked the Taj." });
+    expect(best).toMatchObject([
+      { id: "hotel" },
+      { id: "hotel-reply", text: "I booked the Taj." },
+    ]);
   });
 
   it("copes with a typo", async () => {
@@ -77,17 +83,17 @@ describe("recallMessages", () => {
 
   it("prefers the newer of two equal matches", async () => {
     await say("new-locker", "user", "My locker code word is Mango", day(20));
-    expect((await idsFor("locker code word")).slice(0, 2)).toEqual([
-      "new-locker",
-      "locker",
-    ]);
+    const [first, second] = await recallMoments(db, {
+      threadId,
+      query: "locker code word",
+    });
+    expect([first?.[0]?.id, second?.[0]?.id]).toEqual(["new-locker", "locker"]);
   });
 
   it("finds messages by time alone", async () => {
-    expect(await idsFor("", { after: day(3), before: day(5) })).toEqual([
-      "hotel-reply",
-      "hotel",
-    ]);
+    expect(
+      (await idsFor("", { after: day(3), before: day(5) })).sort(),
+    ).toEqual(["hotel", "hotel-reply"]);
   });
 
   it("returns nothing for common words, unknown words or tool output", async () => {

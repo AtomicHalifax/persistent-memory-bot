@@ -1,26 +1,33 @@
 import "server-only";
 import { z } from "zod";
 import { Prisma, type PrismaClient } from "~/generated/prisma/client";
+import { rankMoments } from "~/server/memory/_utils/rank-moments";
 import { recallWords } from "~/server/memory/_utils/recall-words";
 
-const maxResults = 5;
-const maxTextLength = 500;
+const maxMoments = 8;
+const maxFound = 50;
+const maxTextLength = 400;
 
-const recalledRow = z.object({
+const recalledMessage = z.object({
   id: z.string(),
   role: z.string(),
   text: z.string(),
-  at: z.date(),
-  reply: z.string().nullable(),
+  at: z.coerce.date(),
 });
 
-export type RecalledMessage = z.infer<typeof recalledRow>;
+export type RecalledMessage = z.infer<typeof recalledMessage>;
+
+const foundRow = z.object({
+  id: z.string(),
+  words: z.array(z.object({ word: z.string(), weight: z.number() })),
+  window: z.array(recalledMessage),
+});
 
 /**
- * Finds messages anywhere in a bot's chat, best match first; docs/HOW-IT-WORKS.md says how they rank. A person's
- * message comes with the reply after it, which often holds the answer. `minShare` drops matches with too few words.
+ * Finds the moments of a bot's chat that fit a question, best first, each a few messages in a row.
+ * docs/HOW-IT-WORKS.md says how they rank.
  */
-export const recallMessages = async (
+export const recallMoments = async (
   db: PrismaClient,
   input: {
     threadId: string;
@@ -28,9 +35,8 @@ export const recallMessages = async (
     after?: Date;
     before?: Date;
     excludeIds?: string[];
-    minShare?: number;
   },
-): Promise<RecalledMessage[]> => {
+): Promise<RecalledMessage[][]> => {
   const words = recallWords(input.query);
   const byDateOnly = words.length === 0;
   if (byDateOnly && input.after === undefined && input.before === undefined)
@@ -41,10 +47,13 @@ export const recallMessages = async (
     AND "createdAt" >= ${input.after ?? new Date(0)}
     AND "createdAt" < ${input.before ?? new Date("9999-01-01")}`;
   const scored = byDateOnly
-    ? Prisma.sql`SELECT id, 0::float8 AS score FROM "Message" WHERE ${searchable}`
+    ? Prisma.sql`SELECT id, 0::float8 AS score, '[]'::jsonb AS words FROM "Message" WHERE ${searchable}`
     : Prisma.sql`
-      SELECT id, sum(weight) AS score FROM matches JOIN rarity USING (word)
-      GROUP BY id HAVING count(*) >= (SELECT count(*) FROM wanted) * ${input.minShare ?? 0}::float8`;
+      SELECT id, sum(weight) AS score, jsonb_agg(jsonb_build_object('word', word, 'weight', weight)) AS words
+      FROM matches JOIN rarity USING (word)
+      GROUP BY id`;
+  const asMessage = Prisma.sql`jsonb_build_object('id', id, 'role', role, 'at', "createdAt" AT TIME ZONE 'UTC',
+    'text', left(message_words(parts), ${maxTextLength}))`;
   const rows = await db.$queryRaw`
     WITH wanted AS MATERIALIZED (
       SELECT word, plainto_tsquery('english', word) AS term
@@ -62,23 +71,43 @@ export const recallMessages = async (
     ), matches AS (
       SELECT * FROM exact UNION ALL SELECT * FROM similar_spelling
     ), rarity AS (
-      SELECT word, ln(1 + (SELECT count(DISTINCT id) FROM matches)::float8 / count(*)) AS weight
+      SELECT word, ln(1 + (SELECT count(*) FROM "Message" WHERE "threadId" = ${input.threadId})::float8 / count(*)) AS weight
       FROM matches GROUP BY word
     ), scored AS (${scored}
     ), best AS (
-      SELECT message.id, role, parts, "createdAt", score
+      SELECT message.id, "createdAt", score, words
       FROM scored JOIN "Message" AS message USING (id)
-      ORDER BY score DESC, "createdAt" DESC LIMIT ${maxResults}
+      ORDER BY score DESC, "createdAt" DESC LIMIT ${maxFound}
     )
-    SELECT best.id, best.role, best."createdAt" AS at,
-      left(message_words(best.parts), ${maxTextLength}) AS text,
-      left(message_words(next.parts), ${maxTextLength}) AS reply
-    FROM best LEFT JOIN LATERAL (
-      SELECT parts FROM "Message"
-      WHERE best.role = 'user' AND "threadId" = ${input.threadId} AND "createdAt" > best."createdAt"
-        AND role = 'assistant' AND metadata->>'forgotten' IS NULL
-      ORDER BY "createdAt" LIMIT 1
-    ) AS next ON true
+    SELECT best.id, best.words, near.window
+    FROM best CROSS JOIN LATERAL (
+      SELECT jsonb_agg(message ORDER BY at) AS window FROM (
+        (SELECT "createdAt" AS at, ${asMessage} AS message FROM "Message"
+          WHERE ${searchable} AND "createdAt" <= best."createdAt" AND "createdAt" > best."createdAt" - interval '6 hours'
+          ORDER BY "createdAt" DESC LIMIT 3)
+        UNION ALL
+        (SELECT "createdAt", ${asMessage} FROM "Message"
+          WHERE ${searchable} AND "createdAt" > best."createdAt" AND "createdAt" < best."createdAt" + interval '6 hours'
+          ORDER BY "createdAt" LIMIT 2)
+      ) AS around
+    ) AS near
     ORDER BY best.score DESC, best."createdAt" DESC`;
-  return z.array(recalledRow).parse(rows);
+  const found = z.array(foundRow).parse(rows);
+  const messages = new Map(
+    found.flatMap(({ window }) =>
+      window.map((message) => [message.id, message]),
+    ),
+  );
+  return rankMoments(
+    found.map(({ window, ...message }) => ({
+      ...message,
+      window: window.map(({ id }) => id),
+    })),
+    maxMoments,
+  ).map((moment) =>
+    moment.flatMap((id) => {
+      const message = messages.get(id);
+      return message === undefined ? [] : [message];
+    }),
+  );
 };
