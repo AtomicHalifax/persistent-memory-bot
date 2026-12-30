@@ -30,6 +30,19 @@ afterAll(async () => {
 });
 
 describe("runBotTurn", () => {
+  it("sends the reasoning effort and temperature to the model", async () => {
+    const { deps, model } = setup([{ text: "Hi" }]);
+    const result = await runBotTurn(
+      { botId, messages: [userMessage("u1", "Hi")], source: chat },
+      deps,
+    );
+    await result.finished;
+    expect(model.doStreamCalls[0]).toMatchObject({
+      reasoning: "low",
+      temperature: 0.7,
+    });
+  });
+
   it("streams the reply and records a succeeded run", async () => {
     const { deps } = setup([{ text: "Hello Riley" }]);
     const result = await runBotTurn(

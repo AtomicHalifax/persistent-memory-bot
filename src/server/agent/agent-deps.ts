@@ -1,6 +1,11 @@
 import "server-only";
 import type { BetterMemory } from "@bettermemory/core";
-import { createGateway, type LanguageModel, type ToolSet } from "ai";
+import {
+  createGateway,
+  type LanguageModel,
+  type ToolLoopAgentSettings,
+  type ToolSet,
+} from "ai";
 import { env } from "~/env";
 import type { PrismaClient } from "~/generated/prisma/client";
 import { db } from "~/server/db";
@@ -18,6 +23,7 @@ import { createMemory } from "~/server/memory/memory";
 export type AgentDeps = {
   db: PrismaClient;
   model: LanguageModel;
+  modelSettings: Pick<ToolLoopAgentSettings, "reasoning" | "temperature">;
   composioTools: (ownerId: string) => Promise<ToolSet>;
   memory: BetterMemory;
   enforceRateLimit: (policy: RateLimitPolicy, ownerId: string) => Promise<void>;
@@ -37,6 +43,10 @@ const buildDefaultAgentDeps = async (): Promise<AgentDeps> => {
   return {
     db,
     model: gateway(env.BOTSTACK_DEFAULT_MODEL),
+    modelSettings: {
+      reasoning: env.BOTSTACK_REASONING,
+      temperature: env.BOTSTACK_TEMPERATURE,
+    },
     composioTools: async (ownerId) => {
       const session = await composio.create(
         composioUserId(ownerId),

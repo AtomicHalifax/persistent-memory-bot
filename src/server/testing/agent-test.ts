@@ -36,6 +36,7 @@ export const createAgentTest = async () => {
     const deps: AgentDeps = {
       db,
       model,
+      modelSettings: { reasoning: "low", temperature: 0.7 },
       composioTools: async () => ({}),
       memory,
       enforceRateLimit: limiter.enforceRateLimit,

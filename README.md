@@ -1,41 +1,16 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png" />
-    <img src=".github/assets/banner-light.png" alt="Botstack" width="100%" />
-  </picture>
-</p>
+# Persistent Memory Bot
 
-Botstack is an open-source app for running your own AI bots. Each person who signs in creates bots that chat
-on the web, Slack, Telegram and iMessage, use thousands of apps through [Composio](https://composio.dev), and
-remember across conversations. One command sets it up and deploys it to your Vercel account.
+A colourful personal AI agent that remembers you without being asked. Playful like Muse, calm like Instinct.
 
-## Get started
+Web first, then Slack. Built on [botstack](https://github.com/ComposioHQ/botstack) (MIT) by Composio.
 
-```bash
-npx create-botstack
-```
+- [How it works](docs/HOW-IT-WORKS.md): the story, the layers and the stack
+- [Plan](docs/PLAN.md): what we decided, what is next
+- `learn/floor1.py`: the same idea in 70 lines, with no packages
 
-The CLI asks a few questions (name, model, channels), then creates a private GitHub repository, a Vercel
-project with Postgres and Redis, and deploys. Run it again in the same folder to continue or to add a
-channel.
+## Run it
 
-You need:
-
-- Node.js 26.15 or later, and the [GitHub CLI](https://cli.github.com)
-- A [Vercel](https://vercel.com) account
-- A [Composio](https://composio.dev) API key
-- A [Photon](https://photon.codes) account, for iMessage or Telegram
-
-## Channels
-
-| Channel  | Through                                     |
-| -------- | ------------------------------------------- |
-| Web      | Built in                                    |
-| Slack    | Composio's Slack bot, nothing to install    |
-| Telegram | Photon, with a bot you make in Telegram     |
-| iMessage | Photon, each person adds their phone number |
-
-## Develop
+Needs Node.js 26.15 or later, pnpm, Postgres and Redis.
 
 ```bash
 pnpm install
@@ -45,12 +20,19 @@ pnpm db:migrate
 pnpm dev
 ```
 
-## Contributing
+`pnpm check` runs every check that CI runs. [CONTRIBUTING.md](CONTRIBUTING.md) has the code rules.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) is the contributors guide. Report security issues privately as
-[SECURITY.md](SECURITY.md) describes.
+## Tune the feel
+
+| Setting                  | What it does                                | Default                 |
+| ------------------------ | ------------------------------------------- | ----------------------- |
+| `BOTSTACK_DEFAULT_MODEL` | Which model talks                           | `meta/muse-ember`       |
+| `BOTSTACK_REASONING`     | How hard it thinks first: more means slower | `low`                   |
+| `BOTSTACK_TEMPERATURE`   | How loose the wording is, 0 to 2            | the model's own default |
+
+The voice itself lives in `src/server/agent/_utils/voice-instructions.ts`.
 
 ## License
 
-[MIT](LICENSE). Includes [open-bot-avatar](packages/open-bot-avatar) by Dominik Scholz (MIT) and started from
-[create-t3-app](https://github.com/t3-oss/create-t3-app) (MIT).
+[MIT](LICENSE). Based on botstack, copyright Sampark Inc. Includes [open-bot-avatar](packages/open-bot-avatar) by
+Dominik Scholz (MIT) and started from [create-t3-app](https://github.com/t3-oss/create-t3-app) (MIT).

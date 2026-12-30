@@ -166,6 +166,7 @@ export const runBotTurn = async (
     const streamFailure: { message: string | null } = { message: null };
     const agent = new ToolLoopAgent({
       model: agentDeps.model,
+      ...agentDeps.modelSettings,
       instructions: memory.instructions,
       tools,
       prepareStep: async (step) => {

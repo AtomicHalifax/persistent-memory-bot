@@ -18,7 +18,7 @@ describe("createBotstackEnv", () => {
         ...requiredEnv,
         BOTSTACK_DEFAULT_MODEL: "claude-opus",
       }),
-    ).toThrowError(/BOTSTACK_DEFAULT_MODEL.*anthropic\/claude-opus-5\.5/s);
+    ).toThrowError(/BOTSTACK_DEFAULT_MODEL.*meta\/muse-ember/s);
   });
 
   it("rejects a database url that is not Postgres", () => {
@@ -48,9 +48,20 @@ describe("createBotstackEnv", () => {
     ).toBe("rediss://default:pw@host:6379");
   });
 
-  it("defaults the model", () => {
-    expect(createBotstackEnv(requiredEnv).BOTSTACK_DEFAULT_MODEL).toBe(
-      "anthropic/claude-opus-5.5",
+  it("defaults to a quick chat model and leaves temperature to it", () => {
+    expect(createBotstackEnv(requiredEnv)).toMatchObject({
+      BOTSTACK_DEFAULT_MODEL: "meta/muse-ember",
+      BOTSTACK_REASONING: "low",
+      BOTSTACK_TEMPERATURE: undefined,
+    });
+  });
+
+  it("reads the temperature as a number from 0 to 2", () => {
+    const withTemperature = (BOTSTACK_TEMPERATURE: string) =>
+      createBotstackEnv({ ...requiredEnv, BOTSTACK_TEMPERATURE });
+    expect(withTemperature("0.7").BOTSTACK_TEMPERATURE).toBe(0.7);
+    expect(() => withTemperature("3")).toThrowError(
+      /BOTSTACK_TEMPERATURE must be a number from 0 to 2/,
     );
   });
 });

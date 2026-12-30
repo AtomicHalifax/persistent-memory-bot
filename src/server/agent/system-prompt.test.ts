@@ -16,6 +16,7 @@ describe("systemPrompt", () => {
     );
     expect(prompt).toContain("If you have no SOUL.md yet");
     expect(prompt).toContain("Your owner chose your name and look");
+    expect(prompt).toContain("Remember quietly.");
   });
 });
 

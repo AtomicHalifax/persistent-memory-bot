@@ -1,7 +1,7 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
-const defaultModel = "anthropic/claude-opus-5.5";
+const defaultModel = "meta/muse-ember";
 const gatewayKeyMessage =
   "AI_GATEWAY_API_KEY is required, for example the key from your Vercel AI Gateway";
 
@@ -52,6 +52,19 @@ const serverSchema = {
       error: `BOTSTACK_DEFAULT_MODEL must be a provider-prefixed model id, for example ${defaultModel}`,
     })
     .default(defaultModel),
+  // Muse Ember thinks at "max" when this is left out, which is far too slow for chat.
+  BOTSTACK_REASONING: z
+    .enum(["none", "minimal", "low", "medium", "high", "xhigh"], {
+      error:
+        "BOTSTACK_REASONING must be none, minimal, low, medium, high or xhigh",
+    })
+    .default("low"),
+  // Unset keeps the model's own default. Lower is steadier, higher is looser.
+  BOTSTACK_TEMPERATURE: z.coerce
+    .number({ error: "BOTSTACK_TEMPERATURE must be a number from 0 to 2" })
+    .min(0, { error: "BOTSTACK_TEMPERATURE must be a number from 0 to 2" })
+    .max(2, { error: "BOTSTACK_TEMPERATURE must be a number from 0 to 2" })
+    .optional(),
   VERCEL_URL: z
     .string()
     .regex(/^[^/:]+$/, {
@@ -106,6 +119,8 @@ export function createBotstackEnv(runtimeEnv, options = {}) {
       VERCEL_OIDC_TOKEN: runtimeEnv.VERCEL_OIDC_TOKEN,
       VERCEL: runtimeEnv.VERCEL,
       BOTSTACK_DEFAULT_MODEL: runtimeEnv.BOTSTACK_DEFAULT_MODEL,
+      BOTSTACK_REASONING: runtimeEnv.BOTSTACK_REASONING,
+      BOTSTACK_TEMPERATURE: runtimeEnv.BOTSTACK_TEMPERATURE,
       VERCEL_URL: runtimeEnv.VERCEL_URL,
       PHOTON_PROJECT_ID: runtimeEnv.PHOTON_PROJECT_ID,
       PHOTON_API_KEY: runtimeEnv.PHOTON_API_KEY,
@@ -148,6 +163,8 @@ export const env = createBotstackEnv(
     VERCEL_OIDC_TOKEN: process.env.VERCEL_OIDC_TOKEN,
     VERCEL: process.env.VERCEL,
     BOTSTACK_DEFAULT_MODEL: process.env.BOTSTACK_DEFAULT_MODEL,
+    BOTSTACK_REASONING: process.env.BOTSTACK_REASONING,
+    BOTSTACK_TEMPERATURE: process.env.BOTSTACK_TEMPERATURE,
     VERCEL_URL: process.env.VERCEL_URL,
     PHOTON_PROJECT_ID: process.env.PHOTON_PROJECT_ID,
     PHOTON_API_KEY: process.env.PHOTON_API_KEY,
