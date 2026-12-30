@@ -32,12 +32,33 @@ There are three places a fact can come from, fastest first:
    put in front of the model, so it can answer in one go. If they are not enough, it searches again with `recall_chat`.
 
 The search uses a word index first ("meetings" finds "meeting"). A word nobody used is tried again by similar spelling,
-so typos work. A rare word counts for more than a common one. When two messages match equally, the newer one wins.
+so typos work. A rare word counts for more than a common one, and the newer of two equal matches wins.
 
-Measured on a local Postgres with 145,000 messages, in a chat of 50,000: about 5 ms for a specific fact and 60 ms for
-common words. The database being far away adds to that.
+A question and its answer rarely share words: "Which hotel in Goa?", "I booked the Taj." So a message also scores for
+the words of the messages around it, and comes back together with them.
 
-It matches words, not meaning: "what is my diet?" does not find "I am vegetarian" by itself. Core facts and the model's
-own second search cover much of that. Search by meaning comes next if the memory tests show we need it.
+Every tenth message, if the bot has not saved anything lately, it is reminded to save lasting facts.
 
 "Forget this" hides the message from the bot for good. The person still sees it in the chat.
+
+## How well it works
+
+Measured on [LoCoMo](https://github.com/snap-research/locomo), ten long chats with 1,531 questions whose evidence is
+known. The score is how much of the evidence the search puts in front of the model. The ranking was chosen on five
+chats and checked on the other five, which scored the same.
+
+| Search                                | All | One fact | Facts spread over the chat |
+| ------------------------------------- | --- | -------- | -------------------------- |
+| Best messages with the reply after    | 50% | 60%      | 23%                        |
+| Whole moments, ranked with neighbours | 76% | 89%      | 46%                        |
+
+This scores the search, not the answers: no model took part. The data is non-commercial, so it is not in this repo.
+
+Speed on a local Postgres: about 6 ms in a LoCoMo chat. In a chat of 50,000 messages, about 8 ms for a specific fact and
+up to 120 ms for a long question of common words. The database being far away adds to that.
+
+## What it can't do yet
+
+- It matches words, not meaning: "what is my diet?" does not find "I am vegetarian" by itself. Core facts and the
+  model's own second search cover part of that.
+- Facts spread over many messages are found less than half the time.

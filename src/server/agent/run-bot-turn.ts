@@ -23,6 +23,7 @@ import { systemPrompt } from "~/server/agent/system-prompt";
 import { log } from "~/server/clients/log";
 import { BotBusyError, NotFoundError } from "~/server/errors";
 import { memoryIds } from "~/server/identity";
+import { memoryNudge } from "~/server/agent/_utils/memory-nudge";
 import { recallForTurn } from "~/server/agent/_utils/recall-for-turn";
 import { recallTools } from "~/server/memory/recall-tools";
 import { createMemoryFiles } from "~/server/memory/memory-files";
@@ -118,8 +119,11 @@ export const runBotTurn = async (
         : null;
     const outputSource = routine ?? trigger;
     // Together, so looking back never makes a reply wait longer than connecting the apps already does.
-    const [recalled, composio] = await Promise.all([
+    const [recalled, nudge, composio] = await Promise.all([
       recallForTurn(db, { threadId, messages: input.messages }),
+      input.source.kind === "chat"
+        ? memoryNudge(db, { threadId, messages: input.messages })
+        : undefined,
       agentDeps.composioTools(bot.ownerId),
     ]);
     const memory = await withMemory(agentDeps.memory, {
@@ -132,6 +136,7 @@ export const runBotTurn = async (
         trigger: trigger ?? undefined,
         memoryPrompt: memoryPreset.prompt,
         recalled,
+        nudge,
       }),
     });
     const deliveryFailures: string[] = [];

@@ -19,7 +19,7 @@
 
 1. **Run it:** deploy with our accounts and have a first real chat.
 2. **Choose the model:** the same 10 chats through the free models, picked blind.
-3. **Night helper:** merge repeats, replace old facts, drop expired ones.
+3. **Tidy core facts:** merge repeats, replace old facts, drop expired ones.
 4. **Memory tests:** recalls, updates, forgets, says "I don't know", never mixes up two users, ignores planted instructions.
 5. **Look:** classy, built around Tuk.
 6. **Slack.**

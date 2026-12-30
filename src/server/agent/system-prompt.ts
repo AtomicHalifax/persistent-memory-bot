@@ -62,6 +62,8 @@ export const systemPrompt = (input: {
   memoryPrompt: string | undefined;
   /** Older messages found for this turn. */
   recalled?: string;
+  /** A reminder to save what the bot learned. */
+  nudge?: string;
 }) =>
   [
     `You are ${input.botName}, a personal AI bot that works for ${input.ownerName}.`,
@@ -71,6 +73,7 @@ export const systemPrompt = (input: {
     "When your owner has several accounts of an app and their message doesn't say which to use, ask them before you act.",
     input.memoryPrompt,
     input.recalled,
+    input.nudge,
     sourceLine(input),
   ]
     .filter((line) => line !== undefined)
