@@ -43,6 +43,8 @@ const serverSchema = {
     .string()
     .min(1, { error: gatewayKeyMessage })
     .optional(),
+  // Optional: sends google/ models straight to Google (AI Studio key) instead of through AI Gateway.
+  GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
   VERCEL_OIDC_TOKEN: z.string().min(1).optional(),
   // Vercel sets VERCEL=1 at build and run time; functions get the OIDC token per request, not in process.env.
   VERCEL: z.string().optional(),
@@ -116,6 +118,7 @@ export function createBotstackEnv(runtimeEnv, options = {}) {
       BETTER_AUTH_URL: runtimeEnv.BETTER_AUTH_URL,
       COMPOSIO_API_KEY: runtimeEnv.COMPOSIO_API_KEY,
       AI_GATEWAY_API_KEY: runtimeEnv.AI_GATEWAY_API_KEY,
+      GOOGLE_GENERATIVE_AI_API_KEY: runtimeEnv.GOOGLE_GENERATIVE_AI_API_KEY,
       VERCEL_OIDC_TOKEN: runtimeEnv.VERCEL_OIDC_TOKEN,
       VERCEL: runtimeEnv.VERCEL,
       BOTSTACK_DEFAULT_MODEL: runtimeEnv.BOTSTACK_DEFAULT_MODEL,
@@ -160,6 +163,7 @@ export const env = createBotstackEnv(
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
     COMPOSIO_API_KEY: process.env.COMPOSIO_API_KEY,
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
+    GOOGLE_GENERATIVE_AI_API_KEY: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
     VERCEL_OIDC_TOKEN: process.env.VERCEL_OIDC_TOKEN,
     VERCEL: process.env.VERCEL,
     BOTSTACK_DEFAULT_MODEL: process.env.BOTSTACK_DEFAULT_MODEL,
