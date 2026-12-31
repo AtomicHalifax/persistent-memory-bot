@@ -34,6 +34,9 @@ To chat for free without a card, set `GOOGLE_GENERATIVE_AI_API_KEY` to a Google 
 `BOTSTACK_DEFAULT_MODEL` to `google/gemma-4-31b-it`. Google may use what is sent on its free plan to improve
 its products, so keep private things out of it.
 
+For other open models, set `NVIDIA_API_KEY` to a free key from build.nvidia.com and `BOTSTACK_DEFAULT_MODEL` to
+`qwen/qwen4-35b-a3b` or `thinkingmachines/inkling-2-small`. NVIDIA's trial terms apply.
+
 The voice itself lives in `src/server/agent/_utils/voice-instructions.ts`.
 
 ## License

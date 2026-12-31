@@ -38,6 +38,7 @@ const buildDefaultAgentDeps = async (): Promise<AgentDeps> => {
     model: chatModel({
       modelId: env.BOTSTACK_DEFAULT_MODEL,
       googleKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
+      nvidiaKey: env.NVIDIA_API_KEY,
       gatewayKey: env.AI_GATEWAY_API_KEY,
     }),
     modelSettings: {

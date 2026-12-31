@@ -1,5 +1,6 @@
 import "server-only";
 import { createGoogle } from "@ai-sdk/google";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import {
   createGateway,
   wrapLanguageModel,
@@ -30,16 +31,32 @@ const gemmaThinking: LanguageModelMiddleware = {
     }),
 };
 
+/** NVIDIA's models do not share one way to set thinking. Qwen has an on/off switch; the others keep their own default. */
+const nvidiaBody = ({
+  reasoning_effort: effort,
+  ...body
+}: Record<string, unknown>): Record<string, unknown> =>
+  String(body.model).startsWith("qwen/")
+    ? {
+        ...body,
+        chat_template_kwargs: {
+          enable_thinking: hardThinking.has(String(effort)),
+        },
+      }
+    : body;
+
 type ChatModelSettings = {
   modelId: string;
   googleKey?: string;
+  nvidiaKey?: string;
   gatewayKey?: string;
 };
 
-/** The model that talks. A `google/` model goes straight to Google when its own key is set, which has a free plan and needs no card; every other model goes through Vercel's AI Gateway. */
+/** The model that talks. With a Google key, `google/` models go straight to Google; with an NVIDIA key, all others go to NVIDIA's hosted open models. Both have a free plan that needs no card. Without a key for it, a model goes through Vercel's AI Gateway. */
 export const chatModel = ({
   modelId,
   googleKey,
+  nvidiaKey,
   gatewayKey,
 }: ChatModelSettings): LanguageModel => {
   if (googleKey && modelId.startsWith(googlePrefix)) {
@@ -48,6 +65,15 @@ export const chatModel = ({
     return googleId.startsWith("gemma-4")
       ? wrapLanguageModel({ model, middleware: gemmaThinking })
       : model;
+  }
+  if (nvidiaKey && !modelId.startsWith(googlePrefix)) {
+    return createOpenAICompatible({
+      name: "nvidia",
+      baseURL: "https://integrate.api.nvidia.com/v1",
+      apiKey: nvidiaKey,
+      includeUsage: true,
+      transformRequestBody: nvidiaBody,
+    })(modelId);
   }
   return createGateway(gatewayKey ? { apiKey: gatewayKey } : {})(modelId);
 };
