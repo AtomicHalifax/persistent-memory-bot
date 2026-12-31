@@ -1,14 +1,10 @@
 import "server-only";
 import type { BetterMemory } from "@bettermemory/core";
-import {
-  createGateway,
-  type LanguageModel,
-  type ToolLoopAgentSettings,
-  type ToolSet,
-} from "ai";
+import type { LanguageModel, ToolLoopAgentSettings, ToolSet } from "ai";
 import { env } from "~/env";
 import type { PrismaClient } from "~/generated/prisma/client";
 import { db } from "~/server/db";
+import { chatModel } from "~/server/agent/_utils/chat-model";
 import { composioClient } from "~/server/clients/composio";
 import {
   acquireBotLock,
@@ -36,13 +32,14 @@ export type AgentDeps = {
 const cache: { deps?: Promise<AgentDeps> } = {};
 
 const buildDefaultAgentDeps = async (): Promise<AgentDeps> => {
-  const gateway = createGateway(
-    env.AI_GATEWAY_API_KEY ? { apiKey: env.AI_GATEWAY_API_KEY } : {},
-  );
   const composio = composioClient();
   return {
     db,
-    model: gateway(env.BOTSTACK_DEFAULT_MODEL),
+    model: chatModel({
+      modelId: env.BOTSTACK_DEFAULT_MODEL,
+      googleKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
+      gatewayKey: env.AI_GATEWAY_API_KEY,
+    }),
     modelSettings: {
       reasoning: env.BOTSTACK_REASONING,
       temperature: env.BOTSTACK_TEMPERATURE,
