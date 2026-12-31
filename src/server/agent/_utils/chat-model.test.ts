@@ -80,6 +80,61 @@ describe("chatModel", () => {
   );
 
   it.each([
+    {
+      modelId: "qwen/qwen4-35b-a3b",
+      reasoning: "low",
+      thinking: { enable_thinking: false },
+    },
+    {
+      modelId: "qwen/qwen4-35b-a3b",
+      reasoning: "high",
+      thinking: { enable_thinking: true },
+    },
+    {
+      modelId: "thinkingmachines/inkling-2-small",
+      reasoning: "low",
+      thinking: undefined,
+    },
+  ] as const)(
+    "calls NVIDIA for $modelId at $reasoning reasoning",
+    async ({ modelId, reasoning, thinking }) => {
+      const fetchMock = vi.fn<typeof fetch>(() =>
+        Promise.resolve(
+          Response.json({
+            choices: [
+              {
+                index: 0,
+                message: { role: "assistant", content: "Hello!" },
+                finish_reason: "stop",
+              },
+            ],
+          }),
+        ),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const { text } = await generateText({
+        model: chatModel({ modelId, nvidiaKey: "nvidia-key" }),
+        reasoning,
+        temperature: 0.9,
+        prompt: "hi",
+      });
+
+      expect(text).toBe("Hello!");
+      const [url, init] = fetchMock.mock.calls[0] ?? [];
+      expect(url).toBe("https://integrate.api.nvidia.com/v1/chat/completions");
+      expect(new Headers(init?.headers).get("authorization")).toBe(
+        "Bearer nvidia-key",
+      );
+      const body = z
+        .record(z.string(), z.unknown())
+        .parse(JSON.parse(z.string().parse(init?.body)));
+      expect(body).toMatchObject({ model: modelId, temperature: 0.9 });
+      expect(body.chat_template_kwargs).toEqual(thinking);
+      expect(body).not.toHaveProperty("reasoning_effort");
+    },
+  );
+
+  it.each([
     { name: "no Google key", modelId: "google/gemini-3.5-flash-lite" },
     {
       name: "another maker's model",
