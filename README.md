@@ -1,26 +1,38 @@
 # Persistent Memory Bot
 
-An always-on AI bot whose memory you can see, trust and correct.
+Tuk, a personal AI assistant with a long memory. Ask about anything you ever told it and it answers fast.
 
-**Status:** Floor 1 of 7. A terminal bot that remembers across restarts.
+Web first, then Slack. Built on [botstack](https://github.com/ComposioHQ/botstack) (MIT) by Composio.
+
+- [How it works](docs/HOW-IT-WORKS.md): the story, the layers and the stack
+- [Plan](docs/PLAN.md): what we decided, what is next
+- `learn/floor1.py`: the same idea in 70 lines, with no packages
 
 ## Run it
 
+Needs Node.js 26.15 or later, pnpm, Postgres and Redis.
+
+```bash
+pnpm install
+cp .env.example .env   # fill in the values
+./start-database.sh
+pnpm db:migrate
+pnpm dev
 ```
-ollama pull llama3.2
-python learn/floor1.py
-```
 
-`/remember <fact>` saves a fact. `/prompt` shows exactly what the model sees.
-Any OpenAI-compatible provider works: set `BASE_URL`, `MODEL` and `API_KEY`.
+`pnpm check` runs every check that CI runs. [CONTRIBUTING.md](CONTRIBUTING.md) has the code rules.
 
-Tests: `python -m unittest discover learn`
+## Tune the feel
 
-## Docs
+| Setting                  | What it does                                | Default                 |
+| ------------------------ | ------------------------------------------- | ----------------------- |
+| `BOTSTACK_DEFAULT_MODEL` | Which model talks                           | `meta/muse-ember`       |
+| `BOTSTACK_REASONING`     | How hard it thinks first: more means slower | `low`                   |
+| `BOTSTACK_TEMPERATURE`   | How loose the wording is, 0 to 2            | the model's own default |
 
-- [Architecture](docs/ARCHITECTURE.md): the harness, the flows and the tools
-- [Plan](docs/PLAN.md): floors, definition of done, what makes this different
+The voice itself lives in `src/server/agent/_utils/voice-instructions.ts`.
 
-## Credits
+## License
 
-The product stage builds on [botstack](https://github.com/ComposioHQ/botstack) (MIT) by Composio.
+[MIT](LICENSE). Based on botstack, copyright Sampark Inc. Includes [open-bot-avatar](packages/open-bot-avatar) by
+Dominik Scholz (MIT) and started from [create-t3-app](https://github.com/t3-oss/create-t3-app) (MIT).
