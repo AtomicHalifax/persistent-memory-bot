@@ -31,7 +31,7 @@ pnpm dev
 | `BOTSTACK_TEMPERATURE`   | How loose the wording is, 0 to 2            | the model's own default |
 
 To chat for free without a card, set `GOOGLE_GENERATIVE_AI_API_KEY` to a Google AI Studio key and
-`BOTSTACK_DEFAULT_MODEL` to `google/gemini-3.5-flash-lite`. Google may use what is sent on its free plan to improve
+`BOTSTACK_DEFAULT_MODEL` to `google/gemma-4-31b-it`. Google may use what is sent on its free plan to improve
 its products, so keep private things out of it.
 
 The voice itself lives in `src/server/agent/_utils/voice-instructions.ts`.

@@ -48,6 +48,38 @@ describe("chatModel", () => {
   });
 
   it.each([
+    { reasoning: "low", thinkingLevel: "minimal" },
+    { reasoning: "high", thinkingLevel: "high" },
+  ] as const)(
+    "asks Gemma for $thinkingLevel thinking at $reasoning and keeps the temperature",
+    async ({ reasoning, thinkingLevel }) => {
+      const fetchMock = vi.fn<typeof fetch>(() =>
+        Promise.resolve(Response.json(googleReply)),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      await generateText({
+        model: chatModel({
+          modelId: "google/gemma-4-31b-it",
+          googleKey: "google-key",
+        }),
+        reasoning,
+        temperature: 0.9,
+        prompt: "hi",
+      });
+      const body: unknown = JSON.parse(
+        z.string().parse(fetchMock.mock.calls[0]?.[1]?.body),
+      );
+      expect(body).toMatchObject({
+        generationConfig: {
+          temperature: 0.9,
+          thinkingConfig: { thinkingLevel },
+        },
+      });
+      expect(JSON.stringify(body)).not.toContain("thinkingBudget");
+    },
+  );
+
+  it.each([
     { name: "no Google key", modelId: "google/gemini-3.5-flash-lite" },
     {
       name: "another maker's model",
