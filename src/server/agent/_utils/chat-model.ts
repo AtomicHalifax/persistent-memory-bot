@@ -1,8 +1,34 @@
 import "server-only";
 import { createGoogle } from "@ai-sdk/google";
-import { createGateway, type LanguageModel } from "ai";
+import {
+  createGateway,
+  wrapLanguageModel,
+  type LanguageModel,
+  type LanguageModelMiddleware,
+} from "ai";
 
 const googlePrefix = "google/";
+
+const hardThinking = new Set(["medium", "high", "xhigh"]);
+
+/** Gemma 4 knows only two thinking levels, minimal and high, not the token budget the SDK turns `reasoning` into. */
+const gemmaThinking: LanguageModelMiddleware = {
+  transformParams: ({ params: { reasoning, ...params } }) =>
+    Promise.resolve({
+      ...params,
+      providerOptions: {
+        ...params.providerOptions,
+        google: {
+          ...params.providerOptions?.google,
+          thinkingConfig: {
+            thinkingLevel: hardThinking.has(reasoning ?? "")
+              ? "high"
+              : "minimal",
+          },
+        },
+      },
+    }),
+};
 
 type ChatModelSettings = {
   modelId: string;
@@ -17,9 +43,11 @@ export const chatModel = ({
   gatewayKey,
 }: ChatModelSettings): LanguageModel => {
   if (googleKey && modelId.startsWith(googlePrefix)) {
-    return createGoogle({ apiKey: googleKey })(
-      modelId.slice(googlePrefix.length),
-    );
+    const googleId = modelId.slice(googlePrefix.length);
+    const model = createGoogle({ apiKey: googleKey })(googleId);
+    return googleId.startsWith("gemma-4")
+      ? wrapLanguageModel({ model, middleware: gemmaThinking })
+      : model;
   }
   return createGateway(gatewayKey ? { apiKey: gatewayKey } : {})(modelId);
 };
