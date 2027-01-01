@@ -26,18 +26,21 @@ Redis holds the locks and rate limits. Vercel runs the app, its schedules and it
 
 There are three places a fact can come from, fastest first:
 
-1. **The last 50 messages** go to the model every time.
+1. **The last 50 messages** of this chat go to the model every time.
 2. **Core facts** (`USER.md`, `MEMORY.md`) go to the model every time. The bot writes them itself.
-3. **Everything ever said** is searched before the model starts, in `src/server/memory/recall.ts`. The best matches are
+3. **Everything ever said, in every chat,** is searched before the model starts, in `src/server/memory/recall.ts`. The best matches are
    put in front of the model, so it can answer in one go. If they are not enough, it searches again with `recall_chat`.
 
 The search uses a word index first ("meetings" finds "meeting"). A word nobody used is tried again by similar spelling,
 so typos work. A rare word counts for more than a common one, and the newer of two equal matches wins.
 
 A question and its answer rarely share words: "Which hotel in Goa?", "I booked the Taj." So a message also scores for
-the words of the messages around it, and comes back together with them.
+the words of the messages around it in the same chat, and comes back together with them.
 
 Every tenth message, if the bot has not saved anything lately, it is reminded to save lasting facts.
+
+Each chat is its own conversation, so a trip plan and a work question don't mix. Core facts and the search are shared, so
+what you said in one is known in all. Slack messages, routines and app events arrive in the main chat.
 
 "Forget this" hides the message from the bot for good. The person still sees it in the chat.
 

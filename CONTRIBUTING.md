@@ -2,7 +2,7 @@
 
 Thanks for helping with Botstack. This guide covers setup, the commands, where code lives and the conventions a pull request is reviewed against. Botstack is two things in one repo:
 
-- **The app** (repo root): a Next.js 16 app where each person creates AI bots that chat on the web and in Slack, Telegram and iMessage, use tools through Composio and remember across conversations. Built on create-t3-app: tRPC, Prisma 7, Better Auth, AI SDK.
+- **The app** (repo root): a Next.js 16 app where each person creates AI bots that chat on the web and in Slack, Telegram and iMessage, use tools through Composio and remember across conversations. Built with tRPC, Prisma 7, Better Auth, AI SDK.
 - **The CLI** (`cli/`): `create-botstack`, which copies the app, prunes the options a person did not pick and deploys it to Vercel.
 
 Rules marked **(lint)** are enforced by `oxlint` with the custom rules in `tools/lint/botstack/`. Fix the code; never disable a rule.

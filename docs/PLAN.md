@@ -8,7 +8,7 @@
 | Feel      | A calm, capable assistant, with a classy look                                  |
 | Where     | Web, then Slack                                                                |
 | Memory    | Ask about anything from before and it answers fast. "Forget this" works        |
-| Bot       | One per account: Nemi, the teal star                                            |
+| Bot       | One per account: Nemi, the teal star                                           |
 | Language  | English first                                                                  |
 | Cost      | Free models while building                                                     |
 | Model     | Muse Ember to start. Change it if a blind test says so                         |

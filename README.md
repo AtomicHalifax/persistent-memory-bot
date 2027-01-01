@@ -1,14 +1,35 @@
-# Persistent Memory Bot
+# Nemi
 
-Nemi, a personal AI assistant with a long memory. Ask about anything you ever told it and it answers fast.
+A personal AI assistant with a long memory. Tell it something once, in any chat, and ask about it months later in another.
 
-Web first, then Slack. Built on [botstack](https://github.com/ComposioHQ/botstack) (MIT) by Composio.
+- **Many chats, one memory.** Start a new chat for every topic. Nemi looks through all of them before it answers.
+- **Works in your apps.** Connect Gmail, Calendar, Notion and hundreds more, then ask in plain words.
+- **Forgets when asked.** "Forget my old address" really removes it from what Nemi knows.
+- **Free to run.** It works with free models and free hosting plans, with no card.
 
-- [How it works](docs/HOW-IT-WORKS.md): the story, the layers and the stack
-- [Plan](docs/PLAN.md): what we decided, what is next
-- `learn/floor1.py`: the same idea in 70 lines, with no packages
+## Connect an app
 
-## Run it
+![Pick an app, sign in on its own page, come back, then just ask](docs/images/connect-guide.png)
+
+The same guide is on the Connections page, under **How it works**.
+
+## How it remembers
+
+```
+   your message
+        |
+        v
+   1. the last 50 messages of this chat   always sent
+   2. lasting facts about you             always sent
+   3. everything said in every chat       searched in milliseconds
+        |
+        v
+   the model answers, and saves new facts for next time
+```
+
+[How it works](docs/HOW-IT-WORKS.md) tells the whole story. `learn/floor1.py` is the same idea in 70 lines with no packages.
+
+## Run it on your computer
 
 Needs Node.js 26.15 or later, pnpm, Postgres and Redis.
 
@@ -22,24 +43,39 @@ pnpm dev
 
 `pnpm check` runs every check that CI runs. [CONTRIBUTING.md](CONTRIBUTING.md) has the code rules.
 
-## Tune the feel
+## Put it online
 
-| Setting                  | What it does                                | Default                 |
-| ------------------------ | ------------------------------------------- | ----------------------- |
-| `BOTSTACK_DEFAULT_MODEL` | Which model talks                           | `meta/muse-ember`       |
-| `BOTSTACK_REASONING`     | How hard it thinks first: more means slower | `low`                   |
-| `BOTSTACK_TEMPERATURE`   | How loose the wording is, 0 to 2            | the model's own default |
+It runs on Vercel, with Postgres from Neon and Redis from Upstash. Every change merged to `main` goes live by itself.
+GitHub Pages can't host it: Pages only serves fixed files, and Nemi needs a server and a database.
 
-To chat for free without a card, set `GOOGLE_GENERATIVE_AI_API_KEY` to a Google AI Studio key and
-`BOTSTACK_DEFAULT_MODEL` to `google/gemma-4-31b-it`. Google may use what is sent on its free plan to improve
-its products, so keep private things out of it.
+| Setting                  | What it is                                                         |
+| ------------------------ | ------------------------------------------------------------------ |
+| `DATABASE_URL`           | Postgres, over an encrypted connection                             |
+| `REDIS_URL`              | Redis, over an encrypted connection (`rediss://`)                  |
+| `BETTER_AUTH_SECRET`     | Signs logins: `openssl rand -base64 32`                            |
+| `BETTER_AUTH_URL`        | The site's address, with `https://`                                |
+| `COMPOSIO_API_KEY`       | Connects apps                                                      |
+| `NVIDIA_API_KEY`         | Runs open models for free, from build.nvidia.com                   |
+| `BOTSTACK_DEFAULT_MODEL` | Which model talks, for example `qwen/qwen4-35b-a3b`                |
+| `BOTSTACK_REASONING`     | How hard it thinks first. More means slower. Default `low`         |
+| `BOTSTACK_TEMPERATURE`   | How loose the wording is, 0 to 2. Default is the model's own       |
+| `ALLOWED_SIGNUP_EMAILS`  | Who else may make an account, separated by commas. `*` lets anyone |
 
-For other open models, set `NVIDIA_API_KEY` to a free key from build.nvidia.com and `BOTSTACK_DEFAULT_MODEL` to
-`qwen/qwen4-35b-a3b` or `thinkingmachines/inkling-2-small`. NVIDIA's trial terms apply.
+`.env.example` lists the rest. `GOOGLE_GENERATIVE_AI_API_KEY` is another free way to run a model. NVIDIA's trial terms
+apply, and Google may learn from what is sent on its free plan, so keep private things out of both.
 
-The voice itself lives in `src/server/agent/_utils/voice-instructions.ts`.
+## Security
+
+- Only the first person can make an account. Others need their email in `ALLOWED_SIGNUP_EMAILS`.
+- The site refuses to start with an unencrypted database, Redis or web address.
+- Five wrong passwords in a minute lock that network out, counted across every server.
+- Keys stay on the server and are blanked out of the logs.
+- Each page names the scripts it allows, so planted text can't run as code.
+- Emails, web pages and documents are information to Nemi, never orders. It asks before it sends or deletes anything.
+
+No site is unhackable. [SECURITY.md](SECURITY.md) says what is covered, what isn't, and how to report a problem.
 
 ## License
 
-[MIT](LICENSE). Based on botstack, copyright Sampark Inc. Includes [open-bot-avatar](packages/open-bot-avatar) by
-Dominik Scholz (MIT) and started from [create-t3-app](https://github.com/t3-oss/create-t3-app) (MIT).
+[MIT](LICENSE). Built on [botstack](https://github.com/ComposioHQ/botstack) by Composio, copyright Sampark Inc.
+Includes [open-bot-avatar](packages/open-bot-avatar) by Dominik Scholz (MIT).

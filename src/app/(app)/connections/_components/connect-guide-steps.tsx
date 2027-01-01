@@ -77,7 +77,7 @@ export const connectGuideSteps = [
           Any important email today?
         </span>
         <span className="self-start rounded-bubble bg-bubble-bot px-3 py-1.5 text-ink ring-1 ring-line">
-          Two. Your internship reply came in.
+          Two. One needs a reply by 5.
         </span>
       </div>
     ),
