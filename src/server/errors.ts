@@ -1,5 +1,6 @@
 import "server-only";
 import { TRPCError } from "@trpc/server";
+import { APICallError } from "ai";
 import { redactSecrets } from "~/server/_utils/redact-secrets";
 import { log } from "~/server/clients/log";
 
@@ -123,12 +124,27 @@ const genericMessages: Partial<Record<TRPCErrorCode, string>> = {
   PARSE_ERROR: "That request couldn't be read. Reload the page and try again.",
 };
 
+const loggedBodyLength = 500;
+
+// Model hosts word their refusals differently, so an error's own message can be empty; the status and body always say why.
+const describeApiCall = (cause: Error) =>
+  APICallError.isInstance(cause)
+    ? {
+        status: cause.statusCode,
+        response: redactSecrets(cause.responseBody ?? "").slice(
+          0,
+          loggedBodyLength,
+        ),
+      }
+    : {};
+
 const describeCause = (cause: Error | string) =>
   typeof cause === "string"
     ? { errorMessage: redactSecrets(cause) }
     : {
         errorName: cause.name,
         errorMessage: redactSecrets(cause.message),
+        ...describeApiCall(cause),
         stack:
           cause.stack === undefined ? undefined : redactSecrets(cause.stack),
       };
