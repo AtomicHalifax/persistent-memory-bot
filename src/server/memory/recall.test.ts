@@ -50,14 +50,14 @@ afterAll(async () => {
 });
 
 const idsFor = async (query: string, more = {}) =>
-  (await recallMoments(db, { threadId, query, ...more }))
+  (await recallMoments(db, { botId, query, ...more }))
     .flat()
     .map(({ id }) => id);
 
 describe("recallMoments", () => {
   it("finds an old message, in its own words and capitals, with what was said next", async () => {
     const [best] = await recallMoments(db, {
-      threadId,
+      botId,
       query: "What was my locker code word?",
     });
     expect(best).toMatchObject([
@@ -68,7 +68,7 @@ describe("recallMoments", () => {
 
   it("brings the answer, which shares no words with the question", async () => {
     const [best] = await recallMoments(db, {
-      threadId,
+      botId,
       query: "which hotel did we pick in Goa",
     });
     expect(best).toMatchObject([
@@ -84,7 +84,7 @@ describe("recallMoments", () => {
   it("prefers the newer of two equal matches", async () => {
     await say("new-locker", "user", "My locker code word is Mango", day(20));
     const [first, second] = await recallMoments(db, {
-      threadId,
+      botId,
       query: "locker code word",
     });
     expect([first?.[0]?.id, second?.[0]?.id]).toEqual(["new-locker", "locker"]);
@@ -102,21 +102,39 @@ describe("recallMoments", () => {
     expect(await idsFor("zebra")).toEqual([]);
   });
 
-  it("never reads another chat", async () => {
+  it("looks through every chat of the bot, and keeps each moment to one chat", async () => {
+    await db.thread.create({ data: { id: "trip", botId } });
+    await db.message.create({
+      data: {
+        id: "trip-fact",
+        threadId: "trip",
+        role: "user",
+        // Said while the locker chat was going on.
+        createdAt: new Date(day(1).getTime() + 1_000),
+        parts: [{ type: "text", text: "My passport is in the blue drawer" }],
+      },
+    });
+    const [moment] = await recallMoments(db, { botId, query: "passport" });
+    expect(moment?.map(({ id }) => id)).toEqual(["trip-fact"]);
+    expect((await idsFor("locker code"))[0]).toBe("locker");
+  });
+
+  it("never reads another bot's chats", async () => {
     await db.user.create({
       data: { id: "owner-2", name: "Sam", email: "sam@example.com" },
     });
     await db.bot.create({
       data: {
+        id: "bot-2",
         ownerId: "owner-2",
-        name: "Tuk",
-        nameKey: "tuk",
+        name: "Nemi",
+        nameKey: "nemi",
         palette: "teal",
         shape: "star",
-        thread: { create: { id: "thread-2" } },
+        threads: { create: { id: "thread-2" } },
       },
     });
-    expect(await idsFor("locker", { threadId: "thread-2" })).toEqual([]);
+    expect(await idsFor("locker", { botId: "bot-2" })).toEqual([]);
   });
 });
 
@@ -140,7 +158,7 @@ describe("a turn that looks back", () => {
 
   it("adds nothing when nothing old is related", async () => {
     const [first] = await ask("Good morning", [{ text: "Morning." }]);
-    expect(first).not.toContain("Earlier in this chat");
+    expect(first).not.toContain("From earlier chats");
   });
 
   it("lets the model search for itself", async () => {

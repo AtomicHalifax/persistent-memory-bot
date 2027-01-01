@@ -1,6 +1,7 @@
 import "~/styles/globals.css";
 
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { MotionConfig } from "motion/react";
 import { Geist, Geist_Mono } from "next/font/google";
 
@@ -10,7 +11,7 @@ import { ThemeScript } from "~/design-system/theme/theme-script";
 import { TRPCReactProvider } from "~/trpc/react";
 
 export const metadata: Metadata = {
-  title: "Tuk",
+  title: "Nemi",
   description: "Your personal AI bots.",
 };
 
@@ -24,9 +25,10 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     // ThemeScript sets data-ds-theme before first paint, so React's markup and
     // the DOM differ on that one attribute.
@@ -36,7 +38,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <ThemeScript />
+        <ThemeScript nonce={nonce} />
       </head>
       <body data-ds-root="" className="min-h-dvh bg-canvas text-ink">
         <TRPCReactProvider>

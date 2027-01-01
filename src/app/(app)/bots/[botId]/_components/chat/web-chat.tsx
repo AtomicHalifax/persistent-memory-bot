@@ -10,6 +10,7 @@ import {
   getToolOrDynamicToolName,
   isToolUIPart,
 } from "ai";
+import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 
 import { ChatHeader } from "~/app/(app)/bots/[botId]/_components/chat/chat-header";
@@ -47,7 +48,8 @@ export function WebChat({
 }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const markRead = useMutation(trpc.bots.markRead.mutationOptions());
+  const router = useRouter();
+  const markRead = useMutation(trpc.chat.markRead.mutationOptions());
   // Here, not in the panel, which remounts once hydrated and would finish the connect twice.
   // The list's copy follows the bot as it is renamed or restyled mid-chat; the page's copy covers a list that failed.
   const bots = useQuery(trpc.bots.list.queryOptions());
@@ -113,12 +115,14 @@ export function WebChat({
       // A turn may have written memory or restyled the bot, so the panel and rail read again.
       // You saw the reply land, so it is read before the rail asks.
       void markRead
-        .mutateAsync({ botId: bot.id })
+        .mutateAsync({ threadId })
         .catch(() => undefined)
-        .finally(
-          () =>
-            void queryClient.invalidateQueries(trpc.bots.list.queryFilter()),
-        );
+        .finally(() => {
+          void queryClient.invalidateQueries(trpc.bots.list.queryFilter());
+          void queryClient.invalidateQueries(trpc.chat.list.queryFilter());
+          // Next keeps visited pages for Back; without this it would bring this chat back without its new messages.
+          router.refresh();
+        });
       void queryClient.invalidateQueries(trpc.memory.pathFilter());
       void queryClient.invalidateQueries(trpc.routines.list.queryFilter());
       void queryClient.invalidateQueries(trpc.triggers.list.queryFilter());
@@ -184,7 +188,7 @@ export function WebChat({
 
   return (
     <SidePanel ref={enterChat} panel={<PanelTabs bot={bot} />}>
-      <ChatHeader bot={bot} replying={streaming} />
+      <ChatHeader bot={bot} threadId={threadId} replying={streaming} />
       <Thread
         bot={bot}
         messages={chat.messages}

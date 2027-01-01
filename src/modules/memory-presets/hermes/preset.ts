@@ -6,7 +6,7 @@ import type { MemoryPreset } from "~/modules/memory-presets/types";
 // Hermes's own user file is bot scope and cannot be replaced, so owner facts go in a group USER.md beside it.
 export const hermesPreset: MemoryPreset = {
   id: "hermes",
-  // Hermes's session search only reads other sessions, and a bot has one endless chat, so it can never find anything:
+  // Hermes's session search reads transcripts of other sessions, by word only. Our own search ranks every chat together, so
   // `recall_chat` replaces it.
   plugins: [
     hermes.soulFile(),

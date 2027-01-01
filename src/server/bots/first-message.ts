@@ -27,6 +27,7 @@ export const writeFirstMessage = async (
     .create({
       data: {
         botId: input.botId,
+        homeOfBotId: input.botId,
         messages: {
           create: {
             id: generateId(),

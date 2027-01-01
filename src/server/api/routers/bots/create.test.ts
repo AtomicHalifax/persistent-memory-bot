@@ -38,7 +38,7 @@ describe("bots.create", () => {
     const caller = createTestCaller({ db, userId: "owner-1" });
     const bot = await caller.bots.create(pip);
     const thread = await db.thread.findUniqueOrThrow({
-      where: { botId: bot.id },
+      where: { homeOfBotId: bot.id },
       select: {
         messages: { select: { role: true, botId: true, parts: true } },
       },

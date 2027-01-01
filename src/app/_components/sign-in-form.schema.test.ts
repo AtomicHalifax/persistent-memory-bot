@@ -46,7 +46,7 @@ describe("signInFormInput", () => {
       }),
     ).toEqual([
       { path: "name", message: "Enter your name." },
-      { path: "password", message: "Use at least 8 characters." },
+      { path: "password", message: "Use at least 12 characters." },
     ]);
   });
 

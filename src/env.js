@@ -5,17 +5,59 @@ const defaultModel = "meta/muse-ember";
 const gatewayKeyMessage =
   "AI_GATEWAY_API_KEY is required, for example the key from your Vercel AI Gateway";
 
+/**
+ * Whether a connection never leaves this machine or its private network: localhost, or a bare name like a Docker host.
+ *
+ * @param {URL} url
+ */
+const isPrivateHost = (url) =>
+  url.hostname === "127.0.0.1" || !url.hostname.includes(".");
+
+/**
+ * Anywhere else the connection must be encrypted, so nothing on the way can read or change it.
+ *
+ * @param {(url: URL) => boolean} isEncrypted
+ */
+const encryptedOrPrivate = (isEncrypted) => (/** @type {string} */ value) => {
+  const url = new URL(value);
+  return isPrivateHost(url) || isEncrypted(url);
+};
+
+const encryptedPostgresModes = ["require", "verify-ca", "verify-full"];
+
 const serverSchema = {
-  DATABASE_URL: z.url({
-    protocol: /^postgres(ql)?$/,
-    error:
-      "DATABASE_URL must be a Postgres URL, for example postgres://user:password@localhost:5432/botstack",
-  }),
-  REDIS_URL: z.url({
-    protocol: /^rediss?$/,
-    error:
-      "REDIS_URL must be a redis:// or rediss:// URL (Upstash: use the TCP URL, not the REST https:// URL), for example rediss://default:password@host:6379",
-  }),
+  DATABASE_URL: z
+    .url({
+      protocol: /^postgres(ql)?$/,
+      error:
+        "DATABASE_URL must be a Postgres URL, for example postgres://user:password@localhost:5432/botstack",
+    })
+    .refine(
+      encryptedOrPrivate((url) =>
+        encryptedPostgresModes.includes(url.searchParams.get("sslmode") ?? ""),
+      ),
+      {
+        error:
+          "DATABASE_URL must use an encrypted connection: add ?sslmode=verify-full to it",
+      },
+    )
+    // pg checks the server's certificate for "require" today and plans to stop; naming verify-full keeps that check.
+    .transform((url) =>
+      url.replace(/([?&]sslmode=)(require|verify-ca)\b/, "$1verify-full"),
+    ),
+  REDIS_URL: z
+    .url({
+      protocol: /^rediss?$/,
+      error:
+        "REDIS_URL must be a redis:// or rediss:// URL (Upstash: use the TCP URL, not the REST https:// URL), for example rediss://default:password@host:6379",
+    })
+    .refine(
+      encryptedOrPrivate((url) => url.protocol === "rediss:"),
+      {
+        error:
+          "REDIS_URL must use an encrypted connection: start it with rediss://",
+      },
+    ),
   BETTER_AUTH_SECRET: z
     .string({
       error:
@@ -25,10 +67,28 @@ const serverSchema = {
       error:
         "BETTER_AUTH_SECRET must be at least 32 characters, for example the output of `openssl rand -base64 32`",
     }),
-  BETTER_AUTH_URL: z.url({
-    error:
-      "BETTER_AUTH_URL must be the app's public URL, for example http://localhost:3000",
-  }),
+  BETTER_AUTH_URL: z
+    .url({
+      error:
+        "BETTER_AUTH_URL must be the app's public URL, for example http://localhost:3000",
+    })
+    .refine(
+      encryptedOrPrivate((url) => url.protocol === "https:"),
+      {
+        error:
+          "BETTER_AUTH_URL must start with https:// outside your own machine",
+      },
+    ),
+  // Who may create an account, as emails separated by commas; * lets anyone. Unset, only the first account can be made.
+  ALLOWED_SIGNUP_EMAILS: z
+    .string()
+    .default("")
+    .transform((list) =>
+      list
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter((email) => email !== ""),
+    ),
   COMPOSIO_API_KEY: z
     .string({
       error:
@@ -118,6 +178,7 @@ export function createBotstackEnv(runtimeEnv, options = {}) {
       REDIS_URL: runtimeEnv.REDIS_URL,
       BETTER_AUTH_SECRET: runtimeEnv.BETTER_AUTH_SECRET,
       BETTER_AUTH_URL: runtimeEnv.BETTER_AUTH_URL,
+      ALLOWED_SIGNUP_EMAILS: runtimeEnv.ALLOWED_SIGNUP_EMAILS,
       COMPOSIO_API_KEY: runtimeEnv.COMPOSIO_API_KEY,
       AI_GATEWAY_API_KEY: runtimeEnv.AI_GATEWAY_API_KEY,
       GOOGLE_GENERATIVE_AI_API_KEY: runtimeEnv.GOOGLE_GENERATIVE_AI_API_KEY,
@@ -164,6 +225,7 @@ export const env = createBotstackEnv(
     REDIS_URL: process.env.REDIS_URL,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
+    ALLOWED_SIGNUP_EMAILS: process.env.ALLOWED_SIGNUP_EMAILS,
     COMPOSIO_API_KEY: process.env.COMPOSIO_API_KEY,
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
     GOOGLE_GENERATIVE_AI_API_KEY: process.env.GOOGLE_GENERATIVE_AI_API_KEY,

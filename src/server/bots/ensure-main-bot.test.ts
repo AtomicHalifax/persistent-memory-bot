@@ -16,12 +16,12 @@ afterAll(async () => {
 });
 
 describe("ensureMainBot", () => {
-  it("makes Tuk on the first visit and returns the same bot after that", async () => {
+  it("makes Nemi on the first visit and returns the same bot after that", async () => {
     const first = await ensureMainBot(db, owner);
     const second = await ensureMainBot(db, owner);
     expect(second.id).toBe(first.id);
     expect(await db.bot.findMany()).toMatchObject([
-      { name: "Tuk", palette: "teal", shape: "star", isMain: true },
+      { name: "Nemi", palette: "teal", shape: "star", isMain: true },
     ]);
   });
 });

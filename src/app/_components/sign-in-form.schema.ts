@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-// Better Auth's defaults (minPasswordLength 8, maxPasswordLength 128), checked here first so the form answers without a round trip.
-export const minPasswordLength = 8;
-const maxPasswordLength = 128;
+// Better Auth is set to the same limits; checked here first so the form answers without a round trip.
+export const minPasswordLength = 12;
+export const maxPasswordLength = 128;
 
 export const signInFormInput = z
   .object({

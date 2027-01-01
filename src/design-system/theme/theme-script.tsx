@@ -7,6 +7,13 @@ const THEME_STORAGE_KEY = "ds-theme";
  */
 const script = `(function(){try{var k="${THEME_STORAGE_KEY}";var p=localStorage.getItem(k)||"system";var d=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.dsTheme=d?"dark":"light";}catch(e){document.documentElement.dataset.dsTheme="light";}})();`;
 
-export function ThemeScript() {
-  return <script dangerouslySetInnerHTML={{ __html: script }} />;
+export function ThemeScript({ nonce }: { nonce?: string }) {
+  // Browsers hide a nonce once read, so React sees an empty one while hydrating.
+  return (
+    <script
+      nonce={nonce}
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={{ __html: script }}
+    />
+  );
 }

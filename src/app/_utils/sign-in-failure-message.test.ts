@@ -21,7 +21,7 @@ describe("signInFailureMessage", () => {
   it("gives the minimum length for a short password", () => {
     expect(
       signInFailureMessage({ code: "PASSWORD_TOO_SHORT", status: 400 }),
-    ).toBe("That password is too short. Use at least 8 characters.");
+    ).toBe("That password is too short. Use at least 12 characters.");
   });
 
   it("asks a rate-limited caller to wait", () => {

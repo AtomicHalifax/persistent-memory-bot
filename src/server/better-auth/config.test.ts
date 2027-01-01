@@ -7,9 +7,19 @@ const testDatabase = await vi.hoisted(async () => {
   return createTestDb();
 });
 
+const allowed = vi.hoisted((): string[] => []);
+vi.mock("~/env", () => ({
+  env: {
+    NODE_ENV: "test",
+    BETTER_AUTH_URL: "http://localhost:3000",
+    BETTER_AUTH_SECRET: "a-secret-of-at-least-32-characters-long",
+    ALLOWED_SIGNUP_EMAILS: allowed,
+  },
+}));
 vi.mock("~/server/db", () => ({ db: testDatabase.db }));
 
 afterEach(async () => {
+  allowed.length = 0;
   await testDatabase.reset();
 });
 
@@ -72,7 +82,34 @@ describe("auth", () => {
     });
   });
 
+  it("closes sign-up after the first account", async () => {
+    await postAuth("sign-up/email", ada);
+
+    const response = await postAuth("sign-up/email", {
+      ...ada,
+      email: "bo@example.com",
+    });
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "SIGN_UP_CLOSED",
+    });
+  });
+
+  it("lets an invited email sign up, however it is written", async () => {
+    await postAuth("sign-up/email", ada);
+    allowed.push("bo@example.com");
+
+    const response = await postAuth("sign-up/email", {
+      ...ada,
+      email: "Bo@Example.com",
+    });
+
+    expect(response.status).toBe(200);
+  });
+
   it("refuses a second account with the same email", async () => {
+    allowed.push("*");
     await postAuth("sign-up/email", ada);
 
     const response = await postAuth("sign-up/email", ada);
@@ -83,7 +120,7 @@ describe("auth", () => {
     });
   });
 
-  it("refuses a password shorter than 8 characters", async () => {
+  it("refuses a password shorter than 12 characters", async () => {
     const response = await postAuth("sign-up/email", {
       ...ada,
       password: "short",

@@ -13,6 +13,7 @@ import { AddMcpServerDialog } from "~/app/(app)/connections/_components/add-mcp-
 import { AppCardList } from "~/app/(app)/connections/_components/app-card-list";
 import { AppGridSkeleton } from "~/app/(app)/connections/_components/app-grid.skeleton";
 import { AppSearch } from "~/app/(app)/connections/_components/app-search";
+import { ConnectGuide } from "~/app/(app)/connections/_components/connect-guide";
 import {
   RemoveServerDialog,
   type RemovableServer,
@@ -31,6 +32,8 @@ import { ShowMore } from "~/design-system/components/show-more";
 import { IconCloudSlash } from "~/design-system/icons";
 import { useTRPC } from "~/trpc/react";
 
+const guideId = "connect-guide";
+
 /** The page's header (title, search, Add MCP server), then your apps and Composio's catalog as cards, with more of the catalog on request. */
 export function AppGrid() {
   const trpc = useTRPC();
@@ -44,6 +47,8 @@ export function AppGrid() {
   );
   const [removeServerOpen, setRemoveServerOpen] = useState(false);
   useFinishConnect("/connections");
+  // Until you choose, the guide shows while you have no app connected yet.
+  const [guideChosen, setGuideChosen] = useState<boolean | null>(null);
   const accounts = useQuery(trpc.connections.listAccounts.queryOptions());
   // The last results stay while a new search loads, so typing never blanks the grid.
   const toolkits = useInfiniteQuery(
@@ -52,6 +57,11 @@ export function AppGrid() {
       placeholderData: keepPreviousData,
     }),
   );
+
+  const guideOpen =
+    guideChosen ??
+    accounts.data?.apps.every((app) => app.accounts.length === 0) ??
+    false;
 
   const view = chooseAppsView({
     search,
@@ -93,11 +103,20 @@ export function AppGrid() {
         title="Connections"
         actions={
           <>
+            <Button
+              variant="ghost"
+              aria-expanded={guideOpen}
+              aria-controls={guideId}
+              onClick={() => setGuideChosen(!guideOpen)}
+            >
+              {guideOpen ? "Hide guide" : "How it works"}
+            </Button>
             <AppSearch value={text} onChange={change} inputRef={searchInput} />
             <AddMcpServerDialog />
           </>
         }
       />
+      {guideOpen ? <ConnectGuide id={guideId} /> : null}
       <div className="flex flex-col gap-4">
         {view.kind === "loading" ? <AppGridSkeleton /> : null}
         {view.kind === "error" ? (

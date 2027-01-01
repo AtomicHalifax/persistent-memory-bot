@@ -4,7 +4,7 @@ import "server-only";
 // live-view and connect URLs: secret-named query values and id-like path segments. Repeats are
 // bounded ({0,31}, {0,64}) where a pattern can start at many points of one run, to stay linear.
 const secretPatterns: ReadonlyArray<[RegExp, string]> = [
-  [/\b(sk|uak|ck|lk)[-_][A-Za-z0-9_-]+/g, "$1-[redacted]"],
+  [/\b(sk|uak|ck|lk|ak|nvapi|vck)[-_][A-Za-z0-9_-]+/g, "$1-[redacted]"],
   [/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [redacted]"],
   [/\b([a-z][a-z0-9+.-]{0,31}:\/\/)[^\s/:@]+(:[^\s/@]*)?@/gi, "$1[redacted]@"],
   [

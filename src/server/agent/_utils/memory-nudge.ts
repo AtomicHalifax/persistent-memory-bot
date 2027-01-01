@@ -11,9 +11,11 @@ const savingTools = new Set(["tool-memory", "tool-update_user_profile"]);
  */
 export const memoryNudge = async (
   db: PrismaClient,
-  { threadId, messages }: { threadId: string; messages: UIMessage[] },
+  { botId, messages }: { botId: string; messages: UIMessage[] },
 ) => {
-  const sent = await db.message.count({ where: { threadId, role: "user" } });
+  const sent = await db.message.count({
+    where: { thread: { botId }, role: "user" },
+  });
   if (sent === 0 || sent % every !== 0) return undefined;
   const savedRecently = messages
     .slice(-2 * every)

@@ -120,9 +120,9 @@ export const runBotTurn = async (
     const outputSource = routine ?? trigger;
     // Together, so looking back never makes a reply wait longer than connecting the apps already does.
     const [recalled, nudge, composio] = await Promise.all([
-      recallForTurn(db, { threadId, messages: input.messages }),
+      recallForTurn(db, { botId: bot.id, messages: input.messages }),
       input.source.kind === "chat"
-        ? memoryNudge(db, { threadId, messages: input.messages })
+        ? memoryNudge(db, { botId: bot.id, messages: input.messages })
         : undefined,
       agentDeps.composioTools(bot.ownerId),
     ]);
@@ -152,7 +152,7 @@ export const runBotTurn = async (
           files: await createMemoryFiles(db),
           bot: { id: bot.id, ownerId: bot.ownerId },
         }),
-        ...recallTools({ db, threadId }),
+        ...recallTools({ db, botId: bot.id }),
         ...routineTools({
           db,
           bot,

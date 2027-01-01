@@ -12,6 +12,10 @@ const messages = new Map<string, string>([
   ["USER_ALREADY_EXISTS", emailTakenMessage],
   ["USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", emailTakenMessage],
   [
+    "SIGN_UP_CLOSED",
+    "New accounts are by invitation. Ask the owner to add your email.",
+  ],
+  [
     "PASSWORD_TOO_SHORT",
     `That password is too short. Use at least ${minPasswordLength} characters.`,
   ],

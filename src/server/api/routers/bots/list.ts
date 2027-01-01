@@ -14,7 +14,7 @@ export const list = protectedProcedure
         orderBy: [{ isMain: "desc" }, { createdAt: "asc" }, { id: "asc" }],
         select: {
           ...botViewSelect,
-          thread: { select: { id: true, readAt: true } },
+          threads: { select: { id: true, readAt: true } },
         },
       }),
       ctx.db.run.findMany({
@@ -36,11 +36,11 @@ export const list = protectedProcedure
         .filter((run) => effectiveRunStatus(run, now) === "running")
         .map((run) => run.botId),
     );
-    return bots.map(({ thread, ...bot }) => ({
+    return bots.map(({ threads, ...bot }) => ({
       ...bot,
       working: workingBotIds.has(bot.id),
-      unread:
-        thread !== null &&
-        (lastBotMessageAt.get(thread.id) ?? thread.readAt) > thread.readAt,
+      unread: threads.some(
+        ({ id, readAt }) => (lastBotMessageAt.get(id) ?? readAt) > readAt,
+      ),
     }));
   });
