@@ -28,6 +28,7 @@ const signedIn = {
     name: "Riley",
     email: "riley@example.com",
     emailVerified: true,
+    isAnonymous: false,
     createdAt,
     updatedAt: createdAt,
   },
