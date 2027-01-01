@@ -3,7 +3,12 @@ import superjson from "superjson";
 
 import { auth } from "~/server/better-auth";
 import { db } from "~/server/db";
-import { BotstackError, toTRPCError, UnauthorizedError } from "~/server/errors";
+import {
+  AccountNeededError,
+  BotstackError,
+  toTRPCError,
+  UnauthorizedError,
+} from "~/server/errors";
 
 /**
  * The context every procedure gets: the database and the caller's session.
@@ -82,4 +87,10 @@ export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
       session: { ...ctx.session, user: ctx.session.user },
     },
   });
+});
+
+/** A procedure for people with an account; a guest is told to sign in. */
+export const accountProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.session.user.isAnonymous === true) throw new AccountNeededError();
+  return next();
 });

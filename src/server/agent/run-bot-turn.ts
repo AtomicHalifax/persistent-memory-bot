@@ -55,9 +55,11 @@ export const runBotTurn = async (
   const { db } = agentDeps;
   const bot = await db.bot.findUnique({
     where: { id: input.botId },
-    include: { owner: { select: { name: true } } },
+    include: { owner: { select: { name: true, isAnonymous: true } } },
   });
   if (bot === null) throw new NotFoundError("bot");
+  // A guest gets the chat and its memory. Apps, routines and triggers outlive a visit, so they need an account.
+  const isGuest = bot.owner.isAnonymous === true;
   const runFields = runFieldsOf(bot.id, input.source);
   const channel =
     input.source.kind === "chat" && input.source.channel !== "web"
@@ -88,6 +90,10 @@ export const runBotTurn = async (
     await input.onClaimed?.();
     // The first step is charged here, so a turn over the limit fails before it starts; later steps in prepareStep.
     await agentDeps.enforceRateLimit("model-step", bot.ownerId);
+    if (isGuest) {
+      await agentDeps.enforceRateLimit("guest-message", bot.ownerId);
+      await agentDeps.enforceRateLimit("guest-message-all", "everyone");
+    }
     const lastMessage = input.messages.at(-1);
     const run = await db.run.create({
       data: { ...runFields, status: "running" },
@@ -124,13 +130,14 @@ export const runBotTurn = async (
       input.source.kind === "chat"
         ? memoryNudge(db, { botId: bot.id, messages: input.messages })
         : undefined,
-      agentDeps.composioTools(bot.ownerId),
+      isGuest ? {} : agentDeps.composioTools(bot.ownerId),
     ]);
     const memory = await withMemory(agentDeps.memory, {
       ...memoryIds(bot, threadId),
       instructions: systemPrompt({
         botName: bot.name,
         ownerName: bot.owner.name,
+        isGuest,
         source: input.source,
         routine: routine ?? undefined,
         trigger: trigger ?? undefined,
@@ -153,18 +160,22 @@ export const runBotTurn = async (
           bot: { id: bot.id, ownerId: bot.ownerId },
         }),
         ...recallTools({ db, botId: bot.id }),
-        ...routineTools({
-          db,
-          bot,
-          enforceRateLimit: agentDeps.enforceRateLimit,
-          now: () => new Date(),
-        }),
-        ...triggerTools({
-          db,
-          bot,
-          enforceRateLimit: agentDeps.enforceRateLimit,
-          now: () => new Date(),
-        }),
+        ...(isGuest
+          ? {}
+          : {
+              ...routineTools({
+                db,
+                bot,
+                enforceRateLimit: agentDeps.enforceRateLimit,
+                now: () => new Date(),
+              }),
+              ...triggerTools({
+                db,
+                bot,
+                enforceRateLimit: agentDeps.enforceRateLimit,
+                now: () => new Date(),
+              }),
+            }),
         ...(outputSource?.outputFormat != null &&
           outputSource.outputChannels.length > 0 && {
             deliver_output: deliverOutputTool({

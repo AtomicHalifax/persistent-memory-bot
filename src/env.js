@@ -89,6 +89,10 @@ const serverSchema = {
         .map((email) => email.trim().toLowerCase())
         .filter((email) => email !== ""),
     ),
+  // "on" lets anyone chat without an account, each in a private chat of their own.
+  GUEST_ACCESS: z
+    .enum(["on", "off"], { error: "GUEST_ACCESS must be on or off" })
+    .default("off"),
   COMPOSIO_API_KEY: z
     .string({
       error:
@@ -179,6 +183,7 @@ export function createBotstackEnv(runtimeEnv, options = {}) {
       REDIS_URL: runtimeEnv.REDIS_URL,
       BETTER_AUTH_SECRET: runtimeEnv.BETTER_AUTH_SECRET,
       BETTER_AUTH_URL: runtimeEnv.BETTER_AUTH_URL,
+      GUEST_ACCESS: runtimeEnv.GUEST_ACCESS,
       ALLOWED_SIGNUP_EMAILS: runtimeEnv.ALLOWED_SIGNUP_EMAILS,
       COMPOSIO_API_KEY: runtimeEnv.COMPOSIO_API_KEY,
       AI_GATEWAY_API_KEY: runtimeEnv.AI_GATEWAY_API_KEY,
@@ -227,6 +232,7 @@ export const env = createBotstackEnv(
     REDIS_URL: process.env.REDIS_URL,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
+    GUEST_ACCESS: process.env.GUEST_ACCESS,
     ALLOWED_SIGNUP_EMAILS: process.env.ALLOWED_SIGNUP_EMAILS,
     COMPOSIO_API_KEY: process.env.COMPOSIO_API_KEY,
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,

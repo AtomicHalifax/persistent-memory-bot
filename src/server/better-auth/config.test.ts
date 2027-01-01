@@ -8,18 +8,23 @@ const testDatabase = await vi.hoisted(async () => {
 });
 
 const allowed = vi.hoisted((): string[] => []);
+const guests = vi.hoisted(() => ({ access: "on" }));
 vi.mock("~/env", () => ({
   env: {
     NODE_ENV: "test",
     BETTER_AUTH_URL: "http://localhost:3000",
     BETTER_AUTH_SECRET: "a-secret-of-at-least-32-characters-long",
     ALLOWED_SIGNUP_EMAILS: allowed,
+    get GUEST_ACCESS() {
+      return guests.access;
+    },
   },
 }));
 vi.mock("~/server/db", () => ({ db: testDatabase.db }));
 
 afterEach(async () => {
   allowed.length = 0;
+  guests.access = "on";
   await testDatabase.reset();
 });
 
@@ -130,5 +135,48 @@ describe("auth", () => {
     await expect(response.json()).resolves.toMatchObject({
       code: "PASSWORD_TOO_SHORT",
     });
+  });
+
+  it("lets a guest in with no details, and gives each their own account", async () => {
+    await postAuth("sign-in/anonymous", {});
+    const response = await postAuth("sign-in/anonymous", {});
+
+    expect(response.headers.get("set-cookie")).toContain("HttpOnly");
+    expect(
+      await testDatabase.db.user.count({ where: { isAnonymous: true } }),
+    ).toBe(2);
+  });
+
+  it("refuses guests when guest access is off", async () => {
+    guests.access = "off";
+    const response = await postAuth("sign-in/anonymous", {});
+    expect(response.status).toBe(403);
+    expect(await testDatabase.db.user.count()).toBe(0);
+  });
+
+  it("deletes the guest when they sign in to an account", async () => {
+    await postAuth("sign-up/email", ada);
+    const guest = await postAuth("sign-in/anonymous", {});
+    const cookie = guest.headers
+      .getSetCookie()
+      .map((line) => line.split(";")[0])
+      .join("; ");
+
+    const response = await auth.handler(
+      new Request("http://localhost:3000/api/auth/sign-in/email", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+          cookie,
+        },
+        body: JSON.stringify({ email: ada.email, password: ada.password }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await testDatabase.db.user.findMany()).toMatchObject([
+      { email: ada.email },
+    ]);
   });
 });

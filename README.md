@@ -2,6 +2,8 @@
 
 A personal AI assistant with a long memory. Tell it something once, in any chat, and ask about it months later in another.
 
+**[Try it live](https://ask-nemi.vercel.app)**: press Start chatting. No sign-up.
+
 - **Many chats, one memory.** Start a new chat for every topic. Nemi looks through all of them before it answers.
 - **Works in your apps.** Connect Gmail, Calendar, Notion and hundreds more, then ask in plain words.
 - **Forgets when asked.** "Forget my old address" really removes it from what Nemi knows.
@@ -60,12 +62,15 @@ GitHub Pages can't host it: Pages only serves fixed files, and Nemi needs a serv
 | `BOTSTACK_REASONING`     | How hard it thinks first. More means slower. Default `low`         |
 | `BOTSTACK_TEMPERATURE`   | How loose the wording is, 0 to 2. Default is the model's own       |
 | `ALLOWED_SIGNUP_EMAILS`  | Who else may make an account, separated by commas. `*` lets anyone |
+| `GUEST_ACCESS`           | `on` lets anyone chat without an account. Default `off`            |
 
 `.env.example` lists the rest. `GOOGLE_GENERATIVE_AI_API_KEY` is another free way to run a model. NVIDIA's trial terms
 apply, and Google may learn from what is sent on its free plan, so keep private things out of both.
 
 ## Security
 
+- Guests need no sign-in. Each gets a private chat that only their browser can open, without apps or routines, up to 40
+  messages a day. It is deleted after a week without a visit.
 - Only the first person can make an account. Others need their email in `ALLOWED_SIGNUP_EMAILS`.
 - The site refuses to start with an unencrypted database, Redis or web address.
 - Five wrong passwords in a minute lock that network out, counted across every server.

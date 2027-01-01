@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Info,
   Lock,
+  LogIn,
   LogOut,
   MessageSquare,
   Pen,
@@ -86,6 +87,7 @@ export const IconDots = icon(Ellipsis);
 export const IconExternalLink = icon(ExternalLink);
 export const IconGear = icon(Settings);
 export const IconLock = icon(Lock);
+export const IconLogin = icon(LogIn);
 export const IconLogout = icon(LogOut);
 export const IconPen = icon(Pen);
 export const IconPlus = icon(Plus);

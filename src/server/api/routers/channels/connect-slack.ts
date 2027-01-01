@@ -1,10 +1,10 @@
 import { connectSlackOutput } from "./connect-slack.schema";
-import { protectedProcedure } from "~/server/api/trpc";
+import { accountProcedure } from "~/server/api/trpc";
 import { ChannelNotSetUpError } from "~/server/channels/errors";
 import { requireChannelModule } from "~/server/channels/require-channel-module";
 
 /** Composio's page where the caller connects their Slack. */
-export const connectSlack = protectedProcedure
+export const connectSlack = accountProcedure
   .output(connectSlackOutput)
   .mutation(async ({ ctx }) => {
     const { connect } = requireChannelModule("slack");

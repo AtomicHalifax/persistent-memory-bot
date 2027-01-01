@@ -4,10 +4,11 @@ import type { TRPCContext } from "~/server/api/trpc";
 
 const signedInAt = new Date("2026-12-13T09:00:00Z");
 
-/** A context with a fake Better Auth session: signed in as `userId`, or anonymous without it. */
+/** A context with a fake Better Auth session: signed in as `userId`, or signed out without it. */
 export const createTestContext = (options: {
   db: PrismaClient;
   userId?: string;
+  isGuest?: boolean;
 }): TRPCContext => ({
   db: options.db,
   headers: new Headers(),
@@ -21,6 +22,7 @@ export const createTestContext = (options: {
             email: `${options.userId}@example.com`,
             emailVerified: true,
             image: null,
+            isAnonymous: options.isGuest ?? false,
             createdAt: signedInAt,
             updatedAt: signedInAt,
           },

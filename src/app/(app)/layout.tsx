@@ -18,6 +18,7 @@ export default async function AppLayout({
             name: session.user.name,
             email: session.user.email,
             image: session.user.image,
+            isGuest: session.user.isAnonymous === true,
           }}
         />
         <div className="min-w-0 flex-1">{children}</div>

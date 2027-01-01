@@ -1,9 +1,9 @@
 import { connectInput, connectOutput } from "./connect.schema";
-import { protectedProcedure } from "~/server/api/trpc";
+import { accountProcedure } from "~/server/api/trpc";
 import { connectApp } from "~/server/composio/connect-app";
 
 /** Opens Composio's connect page for an app, within the 5-account limit. */
-export const connect = protectedProcedure
+export const connect = accountProcedure
   .input(connectInput)
   .output(connectOutput)
   .mutation(({ ctx, input }) =>

@@ -1,12 +1,12 @@
 import { finishSlackOutput } from "./finish-slack.schema";
-import { protectedProcedure } from "~/server/api/trpc";
+import { accountProcedure } from "~/server/api/trpc";
 import { describeChannelLink } from "~/server/channels/describe-channel-link";
 import { describeSlackPending } from "~/server/channels/describe-slack-pending";
 import { ChannelNotSetUpError } from "~/server/channels/errors";
 import { requireChannelModule } from "~/server/channels/require-channel-module";
 
 /** Called when Composio sends the caller back to Settings: links the Slack connection they just made, waiting for its code. */
-export const finishSlack = protectedProcedure
+export const finishSlack = accountProcedure
   .output(finishSlackOutput)
   .mutation(async ({ ctx }) => {
     const { connect } = requireChannelModule("slack");

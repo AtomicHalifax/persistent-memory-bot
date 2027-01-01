@@ -2,6 +2,7 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { anonymous } from "better-auth/plugins";
 import { z } from "zod";
 
 import {
@@ -13,6 +14,7 @@ import { maySignUp } from "~/server/better-auth/_utils/may-sign-up";
 import { createSignInLimiter } from "~/server/better-auth/_utils/sign-in-limiter";
 import { redis } from "~/server/clients/redis";
 import { db } from "~/server/db";
+import { removeGuest } from "~/server/guests/remove-guest";
 
 const signUpBody = z.object({ email: z.string() });
 
@@ -33,10 +35,27 @@ export const auth = betterAuth({
     customRules: {
       "/sign-in/email": { window: 60, max: 5 },
       "/sign-up/email": { window: 3600, max: 5 },
+      // A classroom may share one address.
+      "/sign-in/anonymous": { window: 3600, max: 20 },
     },
   },
+  plugins: [
+    anonymous({
+      emailDomainName: "guest.invalid",
+      generateName: () => "Guest",
+      // A guest who signs in to an account leaves the guest chats behind; removeGuest also clears what the bot saved.
+      disableDeleteAnonymousUser: true,
+      onLinkAccount: ({ anonymousUser }) =>
+        removeGuest(db, anonymousUser.user.id),
+    }),
+  ],
   hooks: {
     before: createAuthMiddleware(async (context) => {
+      if (context.path === "/sign-in/anonymous" && env.GUEST_ACCESS !== "on")
+        throw new APIError("FORBIDDEN", {
+          code: "GUESTS_CLOSED",
+          message: "Guest access is off",
+        });
       if (context.path !== "/sign-up/email") return;
       const body = signUpBody.safeParse(context.body);
       // Better Auth answers a body without an email itself.

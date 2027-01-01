@@ -14,7 +14,7 @@ import {
 } from "~/design-system/components/dropdown-menu";
 import { toast } from "~/design-system/lib/toast";
 import { Tooltip } from "~/design-system/components/tooltip";
-import { IconGear, IconLogout } from "~/design-system/icons";
+import { IconGear, IconLogin, IconLogout } from "~/design-system/icons";
 import { authClient } from "~/server/better-auth/client";
 
 /** The person signed in, as the rail's account button shows them. */
@@ -22,6 +22,8 @@ export type AccountUser = {
   name: string;
   email: string;
   image?: string | null;
+  /** A visitor without an account, whose chats only this browser can open. */
+  isGuest: boolean;
 };
 
 /** The rail's last button: your avatar, opening your account's menu (who you are, Settings, Sign out). */
@@ -71,7 +73,7 @@ export function AccountMenu({
             {name}
           </span>
           <span className="truncate text-caption text-ink-tertiary">
-            {user.email}
+            {user.isGuest ? "No account" : user.email}
           </span>
         </div>
         <DropdownMenuSeparator />
@@ -82,9 +84,21 @@ export function AccountMenu({
           Settings
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem icon={<IconLogout />} onClick={() => void signOut()}>
-          Sign out
-        </DropdownMenuItem>
+        {user.isGuest ? (
+          <DropdownMenuItem
+            icon={<IconLogin />}
+            render={<Link href="/sign-in" />}
+          >
+            Sign in
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem
+            icon={<IconLogout />}
+            onClick={() => void signOut()}
+          >
+            Sign out
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -55,6 +55,19 @@ export class UnauthorizedError extends BotstackError {
   }
 }
 
+/** Something that outlives a guest's visit, or spends the owner's keys, needs an account. */
+export class AccountNeededError extends BotstackError {
+  readonly _tag = "AccountNeededError";
+  readonly trpcCode = "FORBIDDEN";
+  readonly userMessage = "Guests can look around. Connecting needs an account.";
+
+  constructor() {
+    super("guest tried something that needs an account", {
+      action: { kind: "link", label: "Sign in", href: "/sign-in" },
+    });
+  }
+}
+
 export class InvalidInputError extends BotstackError {
   readonly _tag = "InvalidInputError";
   readonly trpcCode = "BAD_REQUEST";

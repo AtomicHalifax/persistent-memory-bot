@@ -11,6 +11,7 @@ const messages = new Map<string, string>([
   ],
   ["USER_ALREADY_EXISTS", emailTakenMessage],
   ["USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", emailTakenMessage],
+  ["GUESTS_CLOSED", "Guest chats are closed for now. Sign in instead."],
   [
     "SIGN_UP_CLOSED",
     "New accounts are by invitation. Ask the owner to add your email.",
