@@ -110,6 +110,7 @@ const serverSchema = {
   VERCEL_OIDC_TOKEN: z.string().min(1).optional(),
   // Vercel sets VERCEL=1 at build and run time; functions get the OIDC token per request, not in process.env.
   VERCEL: z.string().optional(),
+  VERCEL_ENV: z.string().optional(),
   BOTSTACK_DEFAULT_MODEL: z
     .string()
     .regex(/^[a-z0-9-]+\/[a-z0-9.-]+$/, {
@@ -185,6 +186,7 @@ export function createBotstackEnv(runtimeEnv, options = {}) {
       NVIDIA_API_KEY: runtimeEnv.NVIDIA_API_KEY,
       VERCEL_OIDC_TOKEN: runtimeEnv.VERCEL_OIDC_TOKEN,
       VERCEL: runtimeEnv.VERCEL,
+      VERCEL_ENV: runtimeEnv.VERCEL_ENV,
       BOTSTACK_DEFAULT_MODEL: runtimeEnv.BOTSTACK_DEFAULT_MODEL,
       BOTSTACK_REASONING: runtimeEnv.BOTSTACK_REASONING,
       BOTSTACK_TEMPERATURE: runtimeEnv.BOTSTACK_TEMPERATURE,
@@ -232,6 +234,7 @@ export const env = createBotstackEnv(
     NVIDIA_API_KEY: process.env.NVIDIA_API_KEY,
     VERCEL_OIDC_TOKEN: process.env.VERCEL_OIDC_TOKEN,
     VERCEL: process.env.VERCEL,
+    VERCEL_ENV: process.env.VERCEL_ENV,
     BOTSTACK_DEFAULT_MODEL: process.env.BOTSTACK_DEFAULT_MODEL,
     BOTSTACK_REASONING: process.env.BOTSTACK_REASONING,
     BOTSTACK_TEMPERATURE: process.env.BOTSTACK_TEMPERATURE,
