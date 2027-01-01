@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { APICallError } from "ai";
 import { describe, expect, it, vi } from "vitest";
 import {
   BotBusyError,
@@ -182,6 +183,25 @@ describe("toTRPCError", () => {
     expect(spy).toHaveBeenCalledOnce();
     expect(spy.mock.calls[0]?.[0]).toContain("10.0.0.3");
     spy.mockRestore();
+  });
+
+  it("logs a model host's status and reply, without the key it may echo", () => {
+    const written = vi.spyOn(console, "error").mockReturnValue(undefined);
+    toTRPCError(
+      new APICallError({
+        message: "",
+        url: "https://model.test",
+        requestBodyValues: {},
+        statusCode: 403,
+        responseBody:
+          '{"detail":"No access for nvapi-abcdefghij0123456789abcdefghij0123456789"}',
+      }),
+    );
+    const line = String(written.mock.calls[0]?.[0]);
+    written.mockRestore();
+    expect(line).toContain('"status":403');
+    expect(line).toContain("No access for");
+    expect(line).not.toContain("abcdefghij0123456789");
   });
 });
 
