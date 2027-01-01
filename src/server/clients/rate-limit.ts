@@ -13,6 +13,12 @@ const hourMilliseconds = 60 * 60 * 1000;
 // Defaults to tune once real usage shows what a normal owner needs.
 export const rateLimitPolicies = {
   "model-step": { limit: 200, windowMilliseconds: hourMilliseconds },
+  "guest-message": { limit: 40, windowMilliseconds: 24 * hourMilliseconds },
+  // Every guest together, so visitors can't use up the free model for the owner.
+  "guest-message-all": {
+    limit: 500,
+    windowMilliseconds: 24 * hourMilliseconds,
+  },
   "routine-create": { limit: 20, windowMilliseconds: 24 * hourMilliseconds },
   "trigger-create": { limit: 20, windowMilliseconds: 24 * hourMilliseconds },
 } as const;

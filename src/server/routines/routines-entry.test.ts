@@ -8,6 +8,9 @@ import {
 import { sendRoutineFired } from "~/server/routines/send-routine-fired";
 
 const fakes = vi.hoisted(() => ({ tick: vi.fn(), run: vi.fn() }));
+vi.mock("~/server/guests/remove-gone-guests", () => ({
+  removeGoneGuests: vi.fn(async () => undefined),
+}));
 vi.mock("~/server/db", () => ({ db: {} }));
 vi.mock("~/server/clients/redis", () => ({ redis: {} }));
 vi.mock("@vercel/queue", () => ({ send: vi.fn() }));

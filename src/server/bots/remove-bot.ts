@@ -2,11 +2,11 @@ import "server-only";
 import { z } from "zod";
 
 import type { PrismaClient } from "~/generated/prisma/client";
+import { botMemoryDeletes } from "~/server/bots/_utils/bot-memory-deletes";
 import { assertBotIdle } from "~/server/bots/assert-bot-idle";
 import { composioClient } from "~/server/clients/composio";
 import { log } from "~/server/clients/log";
 import { NotFoundError } from "~/server/errors";
-import { encodeMemoryId } from "~/server/memory/_utils/encode-memory-id";
 import { TriggerDeleteFailedError } from "~/server/triggers/errors";
 
 const notFoundStatusSchema = z.object({ status: z.literal(404) });
@@ -43,8 +43,6 @@ export const removeBot = async (
     }
   }
 
-  // Better Memory keeps the bot's files, transcripts and their search entries under its user scope.
-  const memoryId = encodeMemoryId(bot.id);
   const others = await db.bot.findMany({
     where: { ownerId: input.ownerId, id: { not: bot.id } },
     select: { id: true, isMain: true },
@@ -52,15 +50,7 @@ export const removeBot = async (
   });
   const promoted = bot.isMain ? others[0] : undefined;
   await db.$transaction([
-    db.bettermemoryFile.deleteMany({
-      where: { path: { startsWith: `users/${memoryId}/` } },
-    }),
-    db.bettermemoryMessage.deleteMany({
-      where: { owner: `transcripts/users/${memoryId}/` },
-    }),
-    db.bettermemoryIndexEntry.deleteMany({
-      where: { keys: { path: ["userId"], equals: bot.id } },
-    }),
+    ...botMemoryDeletes(db, bot.id),
     db.bot.delete({ where: { id: bot.id } }),
     // The main-bot index allows one main per owner, so the promotion follows the delete.
     ...(promoted === undefined

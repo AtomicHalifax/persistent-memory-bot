@@ -7,4 +7,5 @@ import { createTestContext } from "~/server/testing/test-context";
 export const createTestCaller = (options: {
   db: PrismaClient;
   userId?: string;
+  isGuest?: boolean;
 }) => createCaller(createTestContext(options));

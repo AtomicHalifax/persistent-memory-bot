@@ -332,3 +332,13 @@ describe("connections.connect", () => {
     ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
   });
 });
+
+it("connections.connect tells a guest to sign in, and never calls Composio", async () => {
+  await expect(
+    createTestCaller({
+      db,
+      userId: "guest",
+      isGuest: true,
+    }).connections.connect({ toolkit: "gmail", returnTo: "/connections" }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+});

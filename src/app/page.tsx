@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 
 import { SignInForm } from "~/app/_components/sign-in-form";
+import { StartChatting } from "~/app/_components/start-chatting";
 import { Page, PageHeader } from "~/design-system/components/page";
+import { env } from "~/env";
 import { getSession } from "~/server/better-auth/server";
 import { ensureMainBot } from "~/server/bots/ensure-main-bot";
 import { db } from "~/server/db";
@@ -20,9 +22,9 @@ export default async function Home() {
         <PageHeader
           className="justify-center text-center"
           title="Nemi"
-          description="Your personal assistant that remembers. Sign in or create an account to start."
+          description="A personal assistant that remembers what you tell it, in every chat."
         />
-        <SignInForm />
+        {env.GUEST_ACCESS === "on" ? <StartChatting /> : <SignInForm />}
       </Page>
     </main>
   );

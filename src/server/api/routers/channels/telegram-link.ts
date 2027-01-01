@@ -1,10 +1,10 @@
 import { telegramLinkOutput } from "./telegram-link.schema";
-import { protectedProcedure } from "~/server/api/trpc";
+import { accountProcedure } from "~/server/api/trpc";
 import { ChannelNotSetUpError } from "~/server/channels/errors";
 import { requireChannelModule } from "~/server/channels/require-channel-module";
 
 /** A `t.me` link that connects the caller's Telegram when they open it, and its code; the code lasts 10 minutes. */
-export const telegramLink = protectedProcedure
+export const telegramLink = accountProcedure
   .output(telegramLinkOutput)
   .mutation(async ({ ctx }) => {
     const { connect } = requireChannelModule("telegram");

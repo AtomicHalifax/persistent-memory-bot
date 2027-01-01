@@ -13,6 +13,9 @@ const sourceLines: Record<RunSource["kind"], string | undefined> = {
     "An app event your owner subscribed you to started this turn; your owner is not waiting on a live reply.",
 };
 
+const guestInstructions =
+  "Your owner is a guest trying you out, with no account. You can chat and remember, but you have no apps, routines or web access in this visit. If they ask for one, say it needs an account, and help with what you can. Their chats are deleted after a week without a visit, so never promise to remember for longer.";
+
 type PromptOutputSource = {
   name: string;
   outputFormat: string | null;
@@ -55,6 +58,8 @@ const sourceLine = (input: {
 export const systemPrompt = (input: {
   botName: string;
   ownerName: string;
+  /** A visitor without an account. */
+  isGuest?: boolean;
   source: RunSource;
   /** The routine behind a routine turn; without it the generic routine line is used. */
   routine?: PromptOutputSource;
@@ -72,6 +77,7 @@ export const systemPrompt = (input: {
     firstConversationInstructions,
     "When a tool returns `ok: false`, tell your owner in plain words what went wrong and what they can do about it.",
     "When your owner has several accounts of an app and their message doesn't say which to use, ask them before you act.",
+    input.isGuest === true ? guestInstructions : undefined,
     safetyInstructions,
     input.memoryPrompt,
     input.recalled,

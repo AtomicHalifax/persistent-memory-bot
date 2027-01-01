@@ -223,6 +223,8 @@ model User {
   email            String
   emailVerified    Boolean           @default(false)
   image            String?
+  // A visitor without an account, from Better Auth's anonymous plugin.
+  isAnonymous      Boolean?          @default(false)
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   sessions         Session[]
