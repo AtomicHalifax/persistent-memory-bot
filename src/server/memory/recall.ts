@@ -24,13 +24,13 @@ const foundRow = z.object({
 });
 
 /**
- * Finds the moments of a bot's chat that fit a question, best first, each a few messages in a row.
+ * Finds the moments of all a bot's chats that fit a question, best first, each a few messages in a row.
  * docs/HOW-IT-WORKS.md says how they rank.
  */
 export const recallMoments = async (
   db: PrismaClient,
   input: {
-    threadId: string;
+    botId: string;
     query: string;
     after?: Date;
     before?: Date;
@@ -41,11 +41,15 @@ export const recallMoments = async (
   const byDateOnly = words.length === 0;
   if (byDateOnly && input.after === undefined && input.before === undefined)
     return [];
-  const searchable = Prisma.sql`"threadId" = ${input.threadId}
-    AND id <> ALL(${input.excludeIds ?? []}::text[])
+  // An array, not a join, so the indexes that start with threadId still do the work.
+  const inTheseChats = Prisma.sql`"threadId" = ANY(ARRAY(SELECT id FROM "Thread" WHERE "botId" = ${input.botId}))`;
+  const fits = Prisma.sql`id <> ALL(${input.excludeIds ?? []}::text[])
     AND metadata->>'forgotten' IS NULL
     AND "createdAt" >= ${input.after ?? new Date(0)}
     AND "createdAt" < ${input.before ?? new Date("9999-01-01")}`;
+  const searchable = Prisma.sql`${inTheseChats} AND ${fits}`;
+  // What was said around a match, in its own chat.
+  const nearby = Prisma.sql`"threadId" = best."threadId" AND ${fits}`;
   const scored = byDateOnly
     ? Prisma.sql`SELECT id, 0::float8 AS score, '[]'::jsonb AS words FROM "Message" WHERE ${searchable}`
     : Prisma.sql`
@@ -71,11 +75,11 @@ export const recallMoments = async (
     ), matches AS (
       SELECT * FROM exact UNION ALL SELECT * FROM similar_spelling
     ), rarity AS (
-      SELECT word, ln(1 + (SELECT count(*) FROM "Message" WHERE "threadId" = ${input.threadId})::float8 / count(*)) AS weight
+      SELECT word, ln(1 + (SELECT count(*) FROM "Message" WHERE ${inTheseChats})::float8 / count(*)) AS weight
       FROM matches GROUP BY word
     ), scored AS (${scored}
     ), best AS (
-      SELECT message.id, "createdAt", score, words
+      SELECT message.id, "threadId", "createdAt", score, words
       FROM scored JOIN "Message" AS message USING (id)
       ORDER BY score DESC, "createdAt" DESC LIMIT ${maxFound}
     )
@@ -83,11 +87,11 @@ export const recallMoments = async (
     FROM best CROSS JOIN LATERAL (
       SELECT jsonb_agg(message ORDER BY at) AS window FROM (
         (SELECT "createdAt" AS at, ${asMessage} AS message FROM "Message"
-          WHERE ${searchable} AND "createdAt" <= best."createdAt" AND "createdAt" > best."createdAt" - interval '6 hours'
+          WHERE ${nearby} AND "createdAt" <= best."createdAt" AND "createdAt" > best."createdAt" - interval '6 hours'
           ORDER BY "createdAt" DESC LIMIT 3)
         UNION ALL
         (SELECT "createdAt", ${asMessage} FROM "Message"
-          WHERE ${searchable} AND "createdAt" > best."createdAt" AND "createdAt" < best."createdAt" + interval '6 hours'
+          WHERE ${nearby} AND "createdAt" > best."createdAt" AND "createdAt" < best."createdAt" + interval '6 hours'
           ORDER BY "createdAt" LIMIT 2)
       ) AS around
     ) AS near

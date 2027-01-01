@@ -73,7 +73,7 @@ model Bot {
   isMain    Boolean    @default(false)
   createdAt DateTime   @default(now())
 
-  thread               Thread?
+  threads              Thread[]
   spokenMessages       Message[]
   routines             Routine[]
   triggerSubscriptions TriggerSubscription[]
@@ -106,13 +106,19 @@ model LinkCode {
 }
 
 model Thread {
-  id       String    @id @default(cuid())
-  // One continuous conversation per bot, shared by web and every channel.
-  botId    String    @unique
-  bot      Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
-  messages Message[]
+  id            String    @id @default(cuid())
+  botId         String
+  bot           Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  // The bot's id on one of its chats: where Slack, routines and app events write. Unique, so a bot has one at most.
+  homeOfBotId   String?   @unique
+  // From its first message, or what the owner renamed it to.
+  title         String?
+  messages      Message[]
+  lastMessageAt DateTime  @default(now())
   // When the owner last had this chat open in the web app; a bot message after it is unread.
-  readAt   DateTime  @default(now())
+  readAt        DateTime  @default(now())
+
+  @@index([botId, lastMessageAt])
 }
 
 model Message {

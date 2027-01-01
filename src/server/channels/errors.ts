@@ -1,19 +1,7 @@
 import "server-only";
 import type { ChannelId } from "~/generated/prisma/enums";
 import { channelNames } from "~/server/channels/channel-names";
-import { BotstackError, type ErrorAction } from "~/server/errors";
-
-/** The bot's conversation already has another id, so this page's copy of the chat is out of date. */
-export class ChatOutdatedError extends BotstackError {
-  readonly _tag = "ChatOutdatedError";
-  readonly trpcCode = "CONFLICT";
-  readonly userMessage =
-    "This chat changed in another tab or window. Reload the page to continue.";
-
-  constructor(options: { action?: ErrorAction } = {}) {
-    super("chat outdated", options);
-  }
-}
+import { BotstackError } from "~/server/errors";
 
 /** The deployment pruned this channel's module, so Settings can't connect it. */
 export class ChannelNotSetUpError extends BotstackError {

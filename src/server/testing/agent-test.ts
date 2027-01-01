@@ -75,7 +75,9 @@ export const createAgentTest = async () => {
           shape: "ghost",
         },
       });
-      await db.thread.create({ data: { id: threadId, botId } });
+      await db.thread.create({
+        data: { id: threadId, botId, homeOfBotId: botId },
+      });
     },
     close: testDatabase.close,
   };

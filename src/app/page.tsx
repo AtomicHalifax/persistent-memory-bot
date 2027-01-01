@@ -19,7 +19,7 @@ export default async function Home() {
       <Page width="narrow">
         <PageHeader
           className="justify-center text-center"
-          title="Tuk"
+          title="Nemi"
           description="Your personal assistant that remembers. Sign in or create an account to start."
         />
         <SignInForm />

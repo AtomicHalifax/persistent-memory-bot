@@ -1,5 +1,6 @@
 "use client";
 
+import { ChatListButton } from "~/app/(app)/bots/[botId]/_components/chats/chat-list-button";
 import { sidePanelId } from "~/app/(app)/bots/[botId]/_components/panel/side-panel";
 import { usePanelOpen } from "~/app/(app)/_hooks/use-panel-open";
 import { botMoods } from "~/app/(app)/_utils/bot-moods";
@@ -12,14 +13,17 @@ import { IconChevronRight, IconStarSolid } from "~/design-system/icons";
 /** The chat's top bar: who you are talking to, as one pill with its face and name that opens the side panel. */
 export function ChatHeader({
   bot,
+  threadId,
   replying,
 }: {
   bot: ChatBot;
+  threadId: string;
   replying: boolean;
 }) {
   const [panelOpen, setPanelOpen] = usePanelOpen();
   return (
     <header className="relative flex h-16 shrink-0 items-center justify-center px-4 sm:px-6">
+      <ChatListButton botId={bot.id} threadId={threadId} />
       <h1 className="flex min-w-0 items-center gap-2">
         <Tooltip content={panelOpen ? "Hide panel" : "Show panel"}>
           <Button

@@ -4,7 +4,7 @@ import { createMainBot } from "~/server/bots/create-main-bot";
 import { OneBotPerAccountError } from "~/server/bots/errors";
 import { findMainBot } from "~/server/bots/_utils/find-main-bot";
 
-const tuk = { name: "Tuk", palette: "teal", shape: "star" } as const;
+const nemi = { name: "Nemi", palette: "teal", shape: "star" } as const;
 
 /** The account's one bot, made on the first visit so nobody has to set anything up. */
 export const ensureMainBot = async (
@@ -14,7 +14,7 @@ export const ensureMainBot = async (
   const existing = await findMainBot(db, owner.id);
   if (existing !== null) return existing;
   try {
-    return await createMainBot(db, owner, tuk);
+    return await createMainBot(db, owner, nemi);
   } catch (error) {
     // Another tab made it first.
     const winner =

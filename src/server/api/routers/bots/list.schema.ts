@@ -13,7 +13,7 @@ export const botView = z.object({
 
 /**
  * `working`: the bot has a turn still running (a chat, routine or trigger), wherever it started.
- * `unread`: it wrote in its chat after you last had that chat open.
+ * `unread`: it wrote in one of its chats after you last had that chat open.
  */
 export const listBotsOutput = z.array(
   botView.extend({ working: z.boolean(), unread: z.boolean() }),

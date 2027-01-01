@@ -1,6 +1,6 @@
 # Persistent Memory Bot
 
-Tuk, a personal AI assistant with a long memory. Ask about anything you ever told it and it answers fast.
+Nemi, a personal AI assistant with a long memory. Ask about anything you ever told it and it answers fast.
 
 Web first, then Slack. Built on [botstack](https://github.com/ComposioHQ/botstack) (MIT) by Composio.
 

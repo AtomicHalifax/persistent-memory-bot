@@ -1,5 +1,5 @@
 import "server-only";
-import { markThreadRead } from "~/server/bots/mark-thread-read";
+import { markThreadRead } from "~/server/chats/mark-thread-read";
 import { generateId, UI_MESSAGE_STREAM_HEADERS, type UIMessage } from "ai";
 import { runBotTurn } from "~/server/agent/run-bot-turn";
 import { userMessageOf } from "~/server/agent/_utils/user-message-of";
@@ -33,7 +33,7 @@ const stopRequestTtlMilliseconds = 30_000;
 const settingUpTtlMilliseconds = 60_000;
 
 /**
- * POST /api/chat: saves the user message to the caller's bot's thread (creating it on the first message),
+ * POST /api/chat: saves the user message to the chat (creating it on the first message),
  * runs the turn and streams it resumably. A turn that cannot start answers with its userMessage as the reply.
  */
 export const startWebTurn = async (
@@ -169,9 +169,12 @@ export const stopWebTurn = async (
     });
 };
 
-/** What the chat page renders: the caller's bot, its chat id (a fresh one before the first message) and history. */
+/**
+ * What the chat page renders: the caller's bot, the asked-for chat (or the latest) and its history. An id no chat has
+ * yet is a new chat's, which its first message creates.
+ */
 export const loadWebChat = async (
-  input: { ownerId: string; botId: string },
+  input: { ownerId: string; botId: string; threadId?: string },
   deps: Pick<WebChatDeps, "db"> = defaultWebChatDeps(),
 ) => {
   const bot = await deps.db.bot.findFirst({
@@ -182,13 +185,19 @@ export const loadWebChat = async (
       palette: true,
       shape: true,
       isMain: true,
-      thread: { select: { id: true } },
+      threads: {
+        where: { id: input.threadId },
+        orderBy: { lastMessageAt: "desc" },
+        take: 1,
+        select: { id: true },
+      },
     },
   });
   if (bot === null) return null;
-  const threadId = bot.thread?.id ?? generateId();
+  const [thread] = bot.threads;
+  const threadId = thread?.id ?? input.threadId ?? generateId();
   const saved =
-    bot.thread === null ? [] : await loadThreadMessages(deps.db, threadId);
+    thread === undefined ? [] : await loadThreadMessages(deps.db, threadId);
   const times = await deps.db.message.findMany({
     where: { id: { in: saved.map((message) => message.id) } },
     select: { id: true, createdAt: true },
@@ -201,8 +210,8 @@ export const loadWebChat = async (
     metadata: { ...message.metadata, createdAt: createdAtById.get(message.id) },
   }));
   // Opening the chat reads it, so the rail drops its unread marker.
-  if (bot.thread !== null)
-    await markThreadRead(deps.db, { botId: bot.id, ownerId: input.ownerId });
+  if (thread !== undefined)
+    await markThreadRead(deps.db, { threadId, ownerId: input.ownerId });
   const { id, name, palette, shape, isMain } = bot;
   return {
     bot: { id, name, palette, shape, isMain },

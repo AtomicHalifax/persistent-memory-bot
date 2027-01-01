@@ -1,5 +1,6 @@
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Blocks,
   Check,
@@ -12,6 +13,7 @@ import {
   Ellipsis,
   ExternalLink,
   Info,
+  Lock,
   LogOut,
   MessageSquare,
   Pen,
@@ -67,6 +69,7 @@ function icon(Base: LucideIcon, variant: Variant = "outline") {
 
 // Add icons from https://lucide.dev/icons, one line each.
 export const IconArrowDown = icon(ArrowDown);
+export const IconArrowRight = icon(ArrowRight);
 export const IconArrowUp = icon(ArrowUp);
 export const IconBlocks = icon(Blocks);
 export const IconBoltOutline = icon(Zap);
@@ -82,6 +85,7 @@ export const IconCopy = icon(Copy);
 export const IconDots = icon(Ellipsis);
 export const IconExternalLink = icon(ExternalLink);
 export const IconGear = icon(Settings);
+export const IconLock = icon(Lock);
 export const IconLogout = icon(LogOut);
 export const IconPen = icon(Pen);
 export const IconPlus = icon(Plus);

@@ -2,10 +2,10 @@ import "server-only";
 import { z } from "zod";
 
 import type { PrismaClient } from "~/generated/prisma/client";
-import { effectiveRunStatus } from "~/server/agent/effective-run-status";
+import { assertBotIdle } from "~/server/bots/assert-bot-idle";
 import { composioClient } from "~/server/clients/composio";
 import { log } from "~/server/clients/log";
-import { BotBusyError, NotFoundError } from "~/server/errors";
+import { NotFoundError } from "~/server/errors";
 import { encodeMemoryId } from "~/server/memory/_utils/encode-memory-id";
 import { TriggerDeleteFailedError } from "~/server/triggers/errors";
 
@@ -30,12 +30,7 @@ export const removeBot = async (
     },
   });
   if (bot === null) throw new NotFoundError("bot");
-  const running = await db.run.findMany({
-    where: { botId: bot.id, status: "running" },
-    select: { status: true, startedAt: true },
-  });
-  if (running.some((run) => effectiveRunStatus(run, input.now) === "running"))
-    throw new BotBusyError(bot.name);
+  await assertBotIdle(db, bot, input.now);
 
   for (const trigger of bot.triggerSubscriptions) {
     try {

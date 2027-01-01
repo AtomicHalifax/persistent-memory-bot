@@ -9,7 +9,7 @@ import { recalledPrompt } from "~/server/memory/recall-tools";
 /** Looks up older messages related to the new one before the model runs, so most answers need no extra model step. Best effort: a failed lookup never stops a reply. */
 export const recallForTurn = async (
   db: PrismaClient,
-  { threadId, messages }: { threadId: string; messages: UIMessage[] },
+  { botId, messages }: { botId: string; messages: UIMessage[] },
 ) => {
   const newest = messages.at(-1);
   if (newest?.role !== "user") return undefined;
@@ -19,7 +19,7 @@ export const recallForTurn = async (
   try {
     return recalledPrompt(
       await recallMoments(db, {
-        threadId,
+        botId,
         query,
         // The model already sees these.
         excludeIds: messages
@@ -28,8 +28,8 @@ export const recallForTurn = async (
       }),
     );
   } catch (error) {
-    log.warn("Looking back in the chat failed", {
-      threadId,
+    log.warn("Looking back in the chats failed", {
+      botId,
       errorName: error instanceof Error ? error.name : "NonErrorFailure",
     });
     return undefined;

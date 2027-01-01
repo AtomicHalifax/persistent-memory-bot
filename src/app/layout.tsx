@@ -11,7 +11,7 @@ import { ThemeScript } from "~/design-system/theme/theme-script";
 import { TRPCReactProvider } from "~/trpc/react";
 
 export const metadata: Metadata = {
-  title: "Tuk",
+  title: "Nemi",
   description: "Your personal AI bots.",
 };
 

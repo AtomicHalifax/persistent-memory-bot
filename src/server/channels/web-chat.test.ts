@@ -12,6 +12,7 @@ import {
   stopRequestKey,
 } from "~/server/channels/_utils/web-chat-keys";
 import {
+  loadWebChat,
   resumeWebTurn,
   startWebTurn,
   stopWebTurn,
@@ -56,8 +57,7 @@ describe("web chat", () => {
     expect(response.status).toBe(204);
   });
 
-  it("the first message creates an owner-scoped thread with the chat's id and streams the reply", async () => {
-    await db.thread.deleteMany({ where: { botId } });
+  it("the first message of a new chat creates it, beside the old one, with the chat's id and streams the reply", async () => {
     const { deps, redis, settled } = webChat([{ text: "Hello Riley" }]);
     const response = await startWebTurn(
       {
@@ -87,6 +87,33 @@ describe("web chat", () => {
       { id: run?.id, role: "assistant" },
     ]);
     expect(redis.entries.has(activeStreamKey("chat-new"))).toBe(false);
+  });
+
+  it("the page opens the chat you ask for, a new one, or else the latest", async () => {
+    const { deps } = webChat([]);
+    await db.thread.create({
+      data: { id: "later", botId, lastMessageAt: new Date(Date.now() + 1000) },
+    });
+    const opened = async (asked?: string) =>
+      (await loadWebChat({ ownerId, botId, threadId: asked }, deps))?.threadId;
+    expect(await opened(threadId)).toBe(threadId);
+    expect(await opened("not-made-yet")).toBe("not-made-yet");
+    expect(await opened()).toBe("later");
+  });
+
+  it("the page shows nothing of another owner's chat", async () => {
+    const { deps } = webChat([]);
+    await db.message.create({
+      data: {
+        id: "secret",
+        threadId: "thread-2",
+        role: "user",
+        parts: [{ type: "text", text: "Private" }],
+      },
+    });
+    expect(
+      await loadWebChat({ ownerId, botId, threadId: "thread-2" }, deps),
+    ).toMatchObject({ messages: [] });
   });
 
   it("another owner's thread id is a 404 for start, resume and stop", async () => {
