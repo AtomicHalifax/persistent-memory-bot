@@ -83,6 +83,7 @@ Rules marked **(lint)** are enforced by `oxlint` with the custom rules in `tools
 **Database**
 
 - Change `prisma/schema.prisma`, run `pnpm db:generate --create-only --name <change>` against a local Postgres and review the SQL. Never `db push`, and never edit a committed migration.
+- Only production builds apply migrations. Vercel previews can share the live database, so a pull request must never change it.
 - Some indexes are hand-appended SQL that Prisma cannot model. `src/server/testing/migration-guard.test.ts` fails if a new migration drops one: delete that `DROP INDEX` from the generated SQL.
 - Better Memory's models sit between the `bettermemory:start` and `bettermemory:end` markers; regenerate them with `pnpm memory:generate`.
 

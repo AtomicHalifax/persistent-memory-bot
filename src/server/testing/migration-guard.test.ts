@@ -111,12 +111,23 @@ describe("findDroppedHandAppendedIndexes", () => {
   });
 });
 
+// Prisma modelled these once and the schema let go of them on purpose, so dropping them is right.
+const retiredIndexes = new Set([
+  // One chat per bot, until 0003_many_chats.
+  "Thread_botId_key",
+]);
+
 describe("committed migrations", () => {
   it("keep every hand-appended index (migrate dev drops an index Prisma does not model)", async () => {
     const modeled = await prismaModeledSql();
     const migrations = await committedMigrations();
+    const dropped = (all: typeof migrations) =>
+      findDroppedHandAppendedIndexes({
+        modeledSql: modeled,
+        migrations: all,
+      }).filter(({ index }) => !retiredIndexes.has(index));
     expect(
-      findDroppedHandAppendedIndexes({ modeledSql: modeled, migrations }),
+      dropped(migrations),
       "A committed migration drops an index Prisma does not model (listed below). Delete that DROP INDEX from the migration's SQL; the contributors guide's Database section says why.",
     ).toEqual([]);
 
@@ -124,12 +135,7 @@ describe("committed migrations", () => {
       name: "9999_drift",
       sql: `DROP INDEX "bot_one_main_per_owner";\nDROP INDEX "bettermemory_messages_bm25";\nDROP INDEX "Bot_ownerId_nameKey_key";`,
     };
-    expect(
-      findDroppedHandAppendedIndexes({
-        modeledSql: modeled,
-        migrations: [...migrations, drift],
-      }),
-    ).toEqual([
+    expect(dropped([...migrations, drift])).toEqual([
       { index: "bot_one_main_per_owner", migration: "9999_drift" },
       { index: "bettermemory_messages_bm25", migration: "9999_drift" },
     ]);
