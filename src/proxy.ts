@@ -21,7 +21,20 @@ const contentSecurityPolicy = (nonce: string) =>
     "frame-ancestors 'none'",
   ].join("; ");
 
+/** The same page at the site's own address, for a visit to one of Vercel's others, where signing in can't work. */
+const ownAddress = (request: NextRequest) => {
+  const own = new URL(env.BETTER_AUTH_URL);
+  if (env.VERCEL_ENV !== "production" || request.nextUrl.host === own.host)
+    return null;
+  // Set part by part: a path like //evil.com, read as an address, would lead off the site.
+  own.pathname = request.nextUrl.pathname;
+  own.search = request.nextUrl.search;
+  return own;
+};
+
 export function proxy(request: NextRequest) {
+  const elsewhere = ownAddress(request);
+  if (elsewhere !== null) return NextResponse.redirect(elsewhere, 308);
   const nonce = btoa(crypto.randomUUID());
   const policy = contentSecurityPolicy(nonce);
   const headers = new Headers(request.headers);
