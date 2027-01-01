@@ -48,6 +48,42 @@ describe("createBotstackEnv", () => {
     ).toBe("rediss://default:pw@host:6379");
   });
 
+  it.each([
+    ["DATABASE_URL", "postgres://user:pw@db.example.com/app", /DATABASE_URL/],
+    [
+      "DATABASE_URL",
+      "postgres://u:p@db.example.com/app?sslmode=disable",
+      /DATABASE_URL/,
+    ],
+    ["REDIS_URL", "redis://default:pw@cache.example.com:6379", /REDIS_URL/],
+    ["BETTER_AUTH_URL", "http://app.example.com", /BETTER_AUTH_URL/],
+  ])("refuses an unencrypted %s on the internet", (name, value, message) => {
+    expect(() =>
+      createBotstackEnv({ ...requiredEnv, [name]: value }),
+    ).toThrowError(message);
+  });
+
+  it("accepts encrypted connections on the internet, and keeps the database's certificate checked", () => {
+    expect(
+      createBotstackEnv({
+        ...requiredEnv,
+        DATABASE_URL: "postgres://u:p@db.example.com/app?sslmode=require",
+        REDIS_URL: "rediss://default:pw@cache.example.com:6379",
+        BETTER_AUTH_URL: "https://app.example.com",
+      }).DATABASE_URL,
+    ).toBe("postgres://u:p@db.example.com/app?sslmode=verify-full");
+  });
+
+  it("reads who may sign up, and nobody extra by default", () => {
+    expect(createBotstackEnv(requiredEnv).ALLOWED_SIGNUP_EMAILS).toEqual([]);
+    expect(
+      createBotstackEnv({
+        ...requiredEnv,
+        ALLOWED_SIGNUP_EMAILS: "Ada@example.com, bo@example.com",
+      }).ALLOWED_SIGNUP_EMAILS,
+    ).toEqual(["ada@example.com", "bo@example.com"]);
+  });
+
   it("defaults to a quick chat model and leaves temperature to it", () => {
     expect(createBotstackEnv(requiredEnv)).toMatchObject({
       BOTSTACK_DEFAULT_MODEL: "meta/muse-ember",
