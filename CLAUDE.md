@@ -30,7 +30,7 @@ Node 26.15+ and pnpm 12.
 ## Traps
 
 - **Previews share the live database.** Never make a preview apply a migration; the `build` script guards this.
-- **`pnpm db:start` launches plain Postgres, but the first migration needs `vector`.** Use the `pgvector/pgvector:pg16` image.
+- **Postgres needs the `vector` extension.** `pnpm db:start` launches one that has it; a plain one fails at the first migration.
 - **Some indexes are hand-written SQL.** Prisma tries to drop them in new migrations: delete those lines. A test checks.
 - **A chat id is chosen by the browser** and is unique across everyone, so always look it up together with its owner.
 - **Routines, queues and the schedule run only on Vercel.** Locally their addresses answer 400.

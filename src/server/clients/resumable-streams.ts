@@ -44,11 +44,13 @@ export const createResumableStreams = (
       clients.forEach((client) => client.isOpen && client.destroy());
     };
     for (const client of clients) {
-      client.on("error", (error: Error) =>
+      client.on("error", (error: Error) => {
         log.warn("Resumable stream Redis connection failed", {
           errorCode: errorCode(error),
-        }),
-      );
+        });
+        // A server that goes away closes the client with an error alone: "end" never comes.
+        if (!client.isOpen) closeAll();
+      });
       client.on("end", closeAll);
     }
     const connects = Promise.all(clients.map((client) => client.connect()));

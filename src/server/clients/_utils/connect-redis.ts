@@ -43,7 +43,13 @@ export const connectRedis = async (
   return {
     isReady: () => client.isReady,
     destroy: () => client.destroy(),
-    onEnd: (listener) => client.on("end", listener),
+    onEnd: (listener) => {
+      client.on("end", listener);
+      // A server that goes away closes the client with an error alone: "end" never comes.
+      client.on("error", () => {
+        if (!client.isOpen) listener();
+      });
+    },
     incrementWithExpiry: async (key, windowMilliseconds) => {
       const reply = await client.eval(incrementWithExpiryScript, {
         keys: [key],

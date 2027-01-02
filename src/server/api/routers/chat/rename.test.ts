@@ -22,6 +22,9 @@ describe("chat.rename", () => {
       caller.chat.rename({ threadId, title: " " }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await expect(
+      caller.chat.rename({ threadId, title: "a\u0000b" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
       caller.chat.rename({ threadId: "thread-2", title: "Mine" }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(await titleOf("thread-2")).toBeNull();

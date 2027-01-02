@@ -3,6 +3,8 @@ import { z } from "zod";
 /** A web chat's id, which is its Thread id; the page picks one before the first message. */
 export const webChatId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
+const maxMessageLength = 20_000;
+
 /** What the chat page posts: the chat id, the bot, and only the new user message (history is ours). */
 export const startWebTurnRequest = z.object({
   id: webChatId,
@@ -14,10 +16,16 @@ export const startWebTurnRequest = z.object({
       .array(
         z.object({
           type: z.literal("text"),
-          text: z.string().trim().min(1).max(20_000),
+          text: z.string().trim().min(1).max(maxMessageLength),
         }),
       )
       .min(1)
-      .max(20),
+      .max(20)
+      // The parts together too, or twenty full ones would pass as one message.
+      .refine(
+        (parts) =>
+          parts.reduce((length, { text }) => length + text.length, 0) <=
+          maxMessageLength,
+      ),
   }),
 });

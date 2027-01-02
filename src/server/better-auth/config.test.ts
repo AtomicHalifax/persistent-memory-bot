@@ -21,10 +21,17 @@ vi.mock("~/env", () => ({
   },
 }));
 vi.mock("~/server/db", () => ({ db: testDatabase.db }));
+const limits = await vi.hoisted(async () => {
+  const { createFakeRedis } = await import("~/server/testing/fake-redis");
+  return createFakeRedis();
+});
+vi.mock("~/server/clients/redis", () => ({ redis: limits.store }));
 
 afterEach(async () => {
   allowed.length = 0;
   guests.access = "on";
+  // Past every limit's window, so each test starts with a clean count.
+  limits.clock.now += 60 * 60 * 1000;
   await testDatabase.reset();
 });
 
@@ -85,6 +92,19 @@ describe("auth", () => {
     await expect(response.json()).resolves.toMatchObject({
       code: "INVALID_EMAIL_OR_PASSWORD",
     });
+  });
+
+  it("stops guessing at one account, from any address, and opens again later", async () => {
+    await postAuth("sign-up/email", ada);
+    const guess = { email: ada.email, password: "not-the-password" };
+    for (const _try of Array.from({ length: 10 }))
+      expect((await postAuth("sign-in/email", guess)).status).toBe(401);
+
+    const right = { email: "ADA@example.com", password: ada.password };
+    expect((await postAuth("sign-in/email", right)).status).toBe(429);
+
+    limits.clock.now += 15 * 60 * 1000;
+    expect((await postAuth("sign-in/email", right)).status).toBe(200);
   });
 
   it("closes sign-up after the first account", async () => {

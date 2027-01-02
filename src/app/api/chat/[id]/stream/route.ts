@@ -12,7 +12,11 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await auth.api
+    .getSession({ headers: request.headers })
+    .catch((error: unknown) => ({ failure: error }));
+  if (session !== null && "failure" in session)
+    return webChatErrorResponse(session.failure);
   if (session === null) return webChatErrorResponse(new UnauthorizedError());
   const threadId = webChatId.safeParse((await params).id);
   if (!threadId.success)
