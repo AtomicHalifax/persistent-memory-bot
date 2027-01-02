@@ -24,7 +24,7 @@ Most chatbots forget you when you open a new chat. Nemi doesn't. It is an open-s
 
 ## What it does
 
-|                            |                                                                     |
+| Nemi                       | How                                                                 |
 | -------------------------- | ------------------------------------------------------------------- |
 | **Remembers across chats** | Older messages from every chat are searched before each answer.     |
 | **Learns lasting facts**   | Your name, plans and preferences are saved, and go into every chat. |
@@ -36,7 +36,7 @@ Most chatbots forget you when you open a new chat. Nemi doesn't. It is an open-s
 
 <img src=".github/assets/workflow.svg" alt="Your message, the saved facts about you, the last 50 messages and the best older moments go to the model. It can use tools, then replies. New facts are saved." width="100%" />
 
-The looking back happens before the model starts, so most answers need only one call to it.
+The looking back happens before the model starts, so it can often answer in one go.
 
 **Does it work?** On [LoCoMo](https://github.com/snap-research/locomo), a public test of long conversations, the search finds 76% of the evidence a question needs. Plain message search found 50%. It matches words, not meaning, so it can still miss things. [See the numbers and limits](docs/how-it-works.md#how-well-it-works).
 
