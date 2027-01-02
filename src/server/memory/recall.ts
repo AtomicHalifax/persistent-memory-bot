@@ -25,7 +25,7 @@ const foundRow = z.object({
 
 /**
  * Finds the moments of all a bot's chats that fit a question, best first, each a few messages in a row.
- * docs/HOW-IT-WORKS.md says how they rank.
+ * docs/how-it-works.md says how they rank.
  */
 export const recallMoments = async (
   db: PrismaClient,

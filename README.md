@@ -1,86 +1,64 @@
-# Nemi
+<p align="center">
+  <a href="https://ask-nemi.vercel.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png" />
+      <img src=".github/assets/banner-light.png" alt="Nemi. Tell it once. It remembers." width="100%" />
+    </picture>
+  </a>
+</p>
 
-A personal AI assistant with a long memory. Tell it something once, in any chat, and ask about it months later in another.
+<p align="center">
+  <b><a href="https://ask-nemi.vercel.app">Try it</a></b> &nbsp;·&nbsp;
+  <a href="docs/how-it-works.md">How it works</a> &nbsp;·&nbsp;
+  <a href="docs/setup.md">Run your own</a> &nbsp;·&nbsp;
+  <a href=".github/SECURITY.md">Security</a>
+</p>
 
-**[Try it live](https://ask-nemi.vercel.app)**: press Start chatting. No sign-up.
+Nemi is an open-source AI assistant that remembers. Tell it something in one chat, and ask about it in another, months later. Press **Start chatting** on the [live site](https://ask-nemi.vercel.app); there is no sign-up.
 
-- **Many chats, one memory.** Start a new chat for every topic. Nemi looks through all of them before it answers.
+<p align="center">
+  <a href=".github/assets/launch.mp4"><img src=".github/assets/launch.gif" alt="A chatbot says it can't see past chats. Nemi lands on that sentence, and answers from an older chat." width="100%" /></a>
+</p>
+
+## What it does
+
+- **Many chats, one memory.** Every chat you ever had is searched before each answer.
 - **Works in your apps.** Connect Gmail, Calendar, Notion and hundreds more, then ask in plain words.
-- **Forgets when asked.** "Forget my old address" really removes it from what Nemi knows.
-- **Free to run.** It works with free models and free hosting plans, with no card.
-
-## Connect an app
-
-![Pick an app, sign in on its own page, come back, then just ask](docs/images/connect-guide.png)
-
-The same guide is on the Connections page, under **How it works**.
+- **Forgets when asked.** "Forget my old address" takes it out of what Nemi knows.
+- **Free to run.** Open models and free hosting plans, with no card.
 
 ## How it remembers
 
-```
-   your message
-        |
-        v
-   1. the last 50 messages of this chat   always sent
-   2. lasting facts about you             always sent
-   3. everything said in every chat       searched in milliseconds
-        |
-        v
-   the model answers, and saves new facts for next time
+```mermaid
+flowchart LR
+  M([Your message]) --> A[Last 50 messages]
+  M --> B[Lasting facts about you]
+  M --> C[Search of every chat]
+  A & B & C --> N{{Model}}
+  N --> R([Answer])
+  N -. saves new facts .-> B
 ```
 
-[How it works](docs/HOW-IT-WORKS.md) tells the whole story. `learn/floor1.py` is the same idea in 70 lines with no packages.
+On [LoCoMo](https://github.com/snap-research/locomo), a public test of long conversations, the search finds 76% of the evidence a question needs. Plain message search found 50%. [The details, and what it can't do yet](docs/how-it-works.md).
 
-## Run it on your computer
+## Run your own
 
-Needs Node.js 26.15 or later, pnpm, Postgres and Redis.
+You need Node.js 26.15+, pnpm, Docker and Redis.
 
 ```bash
 pnpm install
-cp .env.example .env   # fill in the values
-./start-database.sh
+cp .env.example .env    # then fill it in
+pnpm db:start           # Postgres in Docker
 pnpm db:migrate
 pnpm dev
 ```
 
-`pnpm check` runs every check that CI runs. [CONTRIBUTING.md](CONTRIBUTING.md) has the code rules.
+[Setup](docs/setup.md) lists every setting and how to put it online.
 
-## Put it online
+## Built with
 
-It runs on Vercel, with Postgres from Neon and Redis from Upstash. Every change merged to `main` goes live by itself.
-GitHub Pages can't host it: Pages only serves fixed files, and Nemi needs a server and a database.
+Next.js, Vercel AI SDK, Postgres, Redis, [Better Memory](https://www.npmjs.com/package/@bettermemory/core) and [Composio](https://composio.dev). It started from [botstack](https://github.com/ComposioHQ/botstack), and the star is drawn by [open-bot-avatar](https://github.com/DominikScholz/open-bot-avatar).
 
-| Setting                  | What it is                                                         |
-| ------------------------ | ------------------------------------------------------------------ |
-| `DATABASE_URL`           | Postgres, over an encrypted connection                             |
-| `REDIS_URL`              | Redis, over an encrypted connection (`rediss://`)                  |
-| `BETTER_AUTH_SECRET`     | Signs logins: `openssl rand -base64 32`                            |
-| `BETTER_AUTH_URL`        | The site's address, with `https://`                                |
-| `COMPOSIO_API_KEY`       | Connects apps                                                      |
-| `NVIDIA_API_KEY`         | Runs open models for free, from build.nvidia.com                   |
-| `BOTSTACK_DEFAULT_MODEL` | Which model talks, for example `qwen/qwen4-35b-a3b`                |
-| `BOTSTACK_REASONING`     | How hard it thinks first. More means slower. Default `low`         |
-| `BOTSTACK_TEMPERATURE`   | How loose the wording is, 0 to 2. Default is the model's own       |
-| `ALLOWED_SIGNUP_EMAILS`  | Who else may make an account, separated by commas. `*` lets anyone |
-| `GUEST_ACCESS`           | `on` lets anyone chat without an account. Default `off`            |
+Made by [Athrva Raval](https://www.linkedin.com/in/athrva-raval/), who shares what he learns on [Threads](https://www.threads.com/@athrvam__). [Contributions](.github/CONTRIBUTING.md) are welcome.
 
-`.env.example` lists the rest. `GOOGLE_GENERATIVE_AI_API_KEY` is another free way to run a model. NVIDIA's trial terms
-apply, and Google may learn from what is sent on its free plan, so keep private things out of both.
-
-## Security
-
-- Guests need no sign-in. Each gets a private chat that only their browser can open, without apps or routines, up to 40
-  messages a day. It is deleted after a week without a visit.
-- Only the first person can make an account. Others need their email in `ALLOWED_SIGNUP_EMAILS`.
-- The site refuses to start with an unencrypted database, Redis or web address.
-- Five wrong passwords in a minute lock that network out, counted across every server.
-- Keys stay on the server and are blanked out of the logs.
-- Each page names the scripts it allows, so planted text can't run as code.
-- Emails, web pages and documents are information to Nemi, never orders. It asks before it sends or deletes anything.
-
-No site is unhackable. [SECURITY.md](SECURITY.md) says what is covered, what isn't, and how to report a problem.
-
-## License
-
-[MIT](LICENSE). Built on [botstack](https://github.com/ComposioHQ/botstack) by Composio, copyright Sampark Inc.
-Includes [open-bot-avatar](packages/open-bot-avatar) by Dominik Scholz (MIT).
+[MIT](LICENSE). The video's music is by Sascha Ende, [ende.app](https://ende.app/en) (CC BY 4.0).
