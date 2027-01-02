@@ -1,14 +1,14 @@
 {
-  "name": "botstack",
+  "name": "nemi",
   "version": "0.1.0",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ComposioHQ/botstack.git"
+    "url": "git+https://github.com/AtomicHalifax/persistent-memory-bot.git"
   },
-  "homepage": "https://github.com/ComposioHQ/botstack#readme",
+  "homepage": "https://ask-nemi.vercel.app",
   "bugs": {
-    "url": "https://github.com/ComposioHQ/botstack/issues"
+    "url": "https://github.com/AtomicHalifax/persistent-memory-bot/issues"
   },
   "private": true,
   "type": "module",
@@ -21,17 +21,18 @@
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm knip",
     "db:generate": "prisma migrate dev",
     "db:migrate": "prisma migrate deploy",
+    "db:start": "./tools/start-database.sh",
     "db:studio": "prisma studio",
     "dev": "next dev",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "prettier --write . '!pnpm-lock.yaml' '!prisma/migrations' '!packages/open-bot-avatar' '!**/index.template.ts'",
+    "format:check": "prettier --check . '!pnpm-lock.yaml' '!prisma/migrations' '!packages/open-bot-avatar' '!**/index.template.ts'",
     "knip": "SKIP_ENV_VALIDATION=1 knip",
     "lint": "oxlint",
     "memory:generate": "bettermemory generate --orm prisma",
     "postinstall": "prisma generate",
     "preview": "next build && next start",
     "start": "next start",
-    "test": "vitest run",
+    "test": "vitest run --config tools/vitest.config.ts",
     "typecheck": "pnpm --filter open-bot-avatar build && tsc --noEmit"
   },
   "dependencies": {
@@ -89,5 +90,36 @@
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
+  },
+  "description": "A personal AI assistant that remembers across every chat",
+  "prettier": {
+    "plugins": [
+      "prettier-plugin-tailwindcss"
+    ],
+    "tailwindStylesheet": "./src/styles/globals.css"
+  },
+  "postcss": {
+    "plugins": {
+      "@tailwindcss/postcss": {}
+    }
+  },
+  "knip": {
+    "ignoreWorkspaces": [
+      "packages/open-bot-avatar"
+    ],
+    "vitest": {
+      "config": [
+        "tools/vitest.config.ts"
+      ]
+    },
+    "workspaces": {
+      ".": {
+        "entry": [
+          "src/server/better-auth/client.ts",
+          "src/modules/channels/index.ts",
+          "src/modules/*/index.template.ts"
+        ]
+      }
+    }
   }
 }

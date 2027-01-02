@@ -53,6 +53,6 @@ yarn-error.log*
 # Better Memory search SQL, written by `pnpm memory:generate` and appended to a migration
 prisma/bettermemory-migration.sql
 
-# learn/: personal memory never goes to GitHub
-learn/memory.md
+# personal memory never goes to GitHub
+docs/learn/memory.md
 __pycache__/

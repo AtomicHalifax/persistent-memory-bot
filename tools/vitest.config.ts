@@ -4,13 +4,14 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
-      "~": fileURLToPath(new URL("./src", import.meta.url)),
+      "~": fileURLToPath(new URL("../src", import.meta.url)),
       // Tests run outside React Server Components, where `server-only` throws on import.
       "server-only": fileURLToPath(
-        new URL("./node_modules/server-only/empty.js", import.meta.url),
+        new URL("../node_modules/server-only/empty.js", import.meta.url),
       ),
     },
   },
+  root: fileURLToPath(new URL("..", import.meta.url)),
   test: {
     environment: "node",
     // `**/src` and `**/scripts` rather than one path per package, so this file holds as-is in a generated app.
