@@ -1,11 +1,13 @@
 import { initTRPC } from "@trpc/server";
 import superjson from "superjson";
 
+import { isStorable } from "~/server/_utils/is-storable";
 import { auth } from "~/server/better-auth";
 import { db } from "~/server/db";
 import {
   AccountNeededError,
   BotstackError,
+  InvalidInputError,
   toTRPCError,
   UnauthorizedError,
 } from "~/server/errors";
@@ -72,10 +74,16 @@ const domainErrorMiddleware = t.middleware(async ({ next }) => {
   throw toTRPCError(result.error.cause);
 });
 
+const storableInputMiddleware = t.middleware(async ({ getRawInput, next }) => {
+  if (!isStorable(await getRawInput())) throw new InvalidInputError();
+  return next();
+});
+
 /** A procedure anyone may call; `ctx.session` is set when the caller is signed in. */
 export const publicProcedure = t.procedure
   .use(timingMiddleware)
-  .use(domainErrorMiddleware);
+  .use(domainErrorMiddleware)
+  .use(storableInputMiddleware);
 
 /** A procedure for signed-in callers only: `ctx.session.user` is never null. */
 export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {

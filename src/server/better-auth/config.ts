@@ -16,7 +16,11 @@ import { redis } from "~/server/clients/redis";
 import { db } from "~/server/db";
 import { removeGuest } from "~/server/guests/remove-guest";
 
-const signUpBody = z.object({ email: z.string() });
+const emailBody = z.object({ email: z.string() });
+const signInLimiter = createSignInLimiter(redis);
+
+// Better Auth counts tries per address; someone guessing from many addresses is stopped here, per account.
+const triesPerAccount = { window: 15 * 60, max: 10 };
 
 // Email sign-up skips verification and has no reset, since the app sends no email. Cookies are httpOnly and
 // sameSite=lax, and secure on https, which are Better Auth's defaults.
@@ -31,7 +35,7 @@ export const auth = betterAuth({
     maxPasswordLength,
   },
   rateLimit: {
-    customStorage: createSignInLimiter(redis),
+    customStorage: signInLimiter,
     customRules: {
       "/sign-in/email": { window: 60, max: 5 },
       "/sign-up/email": { window: 3600, max: 5 },
@@ -56,10 +60,21 @@ export const auth = betterAuth({
           code: "GUESTS_CLOSED",
           message: "Guest access is off",
         });
-      if (context.path !== "/sign-up/email") return;
-      const body = signUpBody.safeParse(context.body);
+      const body = emailBody.safeParse(context.body);
       // Better Auth answers a body without an email itself.
       if (!body.success) return;
+      if (context.path === "/sign-in/email") {
+        const { allowed } = await signInLimiter.consume(
+          `account:${body.data.email.trim().toLowerCase()}`,
+          triesPerAccount,
+        );
+        if (!allowed)
+          throw new APIError("TOO_MANY_REQUESTS", {
+            code: "ACCOUNT_TRIES_USED",
+            message: "Too many tries for this account",
+          });
+      }
+      if (context.path !== "/sign-up/email") return;
       const allowed = await maySignUp(db, {
         email: body.data.email,
         allowed: env.ALLOWED_SIGNUP_EMAILS,

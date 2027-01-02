@@ -63,7 +63,33 @@ describe("POST /api/chat", () => {
     expect(startWebTurn).not.toHaveBeenCalled();
   });
 
+  it("answers in words when the session can't be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    getSession.mockRejectedValueOnce(new Error("P1001 host unreachable"));
+    const response = await post(validBody);
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe(
+      "Something on our side failed. Try again in a minute.",
+    );
+  });
+
   it.each([
+    ["a zero byte", validBody.replace("Hi", String.raw`a\u0000b`)],
+    ["half an emoji", validBody.replace("Hi", String.raw`\ud83d`)],
+    [
+      "parts that are too long together",
+      JSON.stringify({
+        ...JSON.parse(validBody),
+        message: {
+          id: "u1",
+          role: "user",
+          parts: Array.from({ length: 2 }, () => ({
+            type: "text",
+            text: "a".repeat(10_001),
+          })),
+        },
+      }),
+    ],
     ["a body that is not JSON", "{not json"],
     [
       "a message with no text",
