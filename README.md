@@ -14,32 +14,45 @@
   <a href=".github/SECURITY.md">Security</a>
 </p>
 
-Nemi is an open-source AI assistant that remembers. Tell it something in one chat, and ask about it in another, months later. Press **Start chatting** on the [live site](https://ask-nemi.vercel.app); there is no sign-up.
+Most chatbots forget you when you open a new chat. Nemi doesn't. It is an open-source AI assistant with one memory across all your chats. [Try it](https://ask-nemi.vercel.app) without signing up.
 
 <p align="center">
-  <a href=".github/assets/launch.mp4"><img src=".github/assets/launch.gif" alt="A chatbot says it can't see past chats. Nemi lands on that sentence, and answers from an older chat." width="100%" /></a>
+  <img src=".github/assets/demo.png" alt="In one chat you say when you land in Goa and where you are staying. In a new chat you ask, and Nemi answers correctly." width="760" />
 </p>
+
+<p align="center"><sub>Real replies from the live site.</sub></p>
 
 ## What it does
 
-- **Many chats, one memory.** Every chat you ever had is searched before each answer.
-- **Works in your apps.** Connect Gmail, Calendar, Notion and hundreds more, then ask in plain words.
-- **Forgets when asked.** "Forget my old address" takes it out of what Nemi knows.
-- **Free to run.** Open models and free hosting plans, with no card.
+|                            |                                                                     |
+| -------------------------- | ------------------------------------------------------------------- |
+| **Remembers across chats** | Older messages from every chat are searched before each answer.     |
+| **Learns lasting facts**   | Your name, plans and preferences are saved, and go into every chat. |
+| **Forgets when asked**     | "Forget my old address" hides it from Nemi for good.                |
+| **Works in your apps**     | Connect Gmail, Calendar, Notion and more through Composio.          |
+| **Costs nothing to run**   | An open model and free hosting plans, with no card.                 |
 
-## How it remembers
+## How one message travels
 
-```mermaid
-flowchart LR
-  M([Your message]) --> A[Last 50 messages]
-  M --> B[Lasting facts about you]
-  M --> C[Search of every chat]
-  A & B & C --> N{{Model}}
-  N --> R([Answer])
-  N -. saves new facts .-> B
-```
+<img src=".github/assets/workflow.svg" alt="Your message, the saved facts about you, the last 50 messages and the best older moments go to the model. It can use tools, then replies. New facts are saved." width="100%" />
 
-On [LoCoMo](https://github.com/snap-research/locomo), a public test of long conversations, the search finds 76% of the evidence a question needs. Plain message search found 50%. [The details, and what it can't do yet](docs/how-it-works.md).
+The looking back happens before the model starts, so most answers need only one call to it.
+
+**Does it work?** On [LoCoMo](https://github.com/snap-research/locomo), a public test of long conversations, the search finds 76% of the evidence a question needs. Plain message search found 50%. It matches words, not meaning, so it can still miss things. [See the numbers and limits](docs/how-it-works.md#how-well-it-works).
+
+## The harness
+
+A model only reads text and writes text. The harness is the code around it that does everything else.
+
+<img src=".github/assets/harness.svg" alt="Six parts around the model: gate, memory, instructions, tools, loop and record." width="100%" />
+
+| Part            | What it does                                   | Code                                                    |
+| --------------- | ---------------------------------------------- | ------------------------------------------------------- |
+| Gate            | One turn at a time for each bot, with limits   | [`rate-limit.ts`](src/server/clients/rate-limit.ts)     |
+| Memory          | Finds older messages and loads the saved facts | [`recall.ts`](src/server/memory/recall.ts)              |
+| Instructions    | Who the bot is, how it talks, safety rules     | [`system-prompt.ts`](src/server/agent/system-prompt.ts) |
+| Tools           | What it is allowed to do                       | [`build-tools.ts`](src/server/agent/build-tools.ts)     |
+| Loop and record | Runs the model, then saves the result          | [`run-bot-turn.ts`](src/server/agent/run-bot-turn.ts)   |
 
 ## Run your own
 
@@ -61,4 +74,4 @@ Next.js, Vercel AI SDK, Postgres, Redis, [Better Memory](https://www.npmjs.com/p
 
 Made by [Athrva Raval](https://www.linkedin.com/in/athrva-raval/), who shares what he learns on [Threads](https://www.threads.com/@athrvam__). [Contributions](.github/CONTRIBUTING.md) are welcome.
 
-[MIT](LICENSE). The video's music is by Sascha Ende, [ende.app](https://ende.app/en) (CC BY 4.0).
+[MIT](LICENSE).
